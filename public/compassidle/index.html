@@ -1,0 +1,2511 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CompassIdle</title>
+<meta name="description" content="你是旁觀的上帝。把神蹟降在三座木製小村上，看著後果自己擴散。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="CompassIdle">
+<meta property="og:description" content="你是旁觀的上帝。把神蹟降在三座木製小村上，看著後果自己擴散。">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M4 14 16 20V31L4 25Z' fill='%23c9a06a'/%3E%3Cpath d='M16 20 28 14V25L16 31Z' fill='%239c7345'/%3E%3Cpath d='M2 14 12 3 16 20.5 16 21Z' fill='%23c4523a'/%3E%3Cpath d='M12 3 21 1 30 14 16 21Z' fill='%23a03d29'/%3E%3Cpath d='M19.5 21.5 24.5 19V24.5L19.5 27Z' fill='%23ffd257'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:dark;--safe:env(safe-area-inset-bottom)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;touch-action:none;overflow:hidden;overscroll-behavior:none}
+body{display:flex;flex-direction:column;background:#5c4030;color:#f6e6c8;font:16px/1.4 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;padding-top:env(safe-area-inset-top)}
+#stage{position:relative;overflow:hidden;flex:1 1 0;min-height:0;touch-action:none;cursor:grab}
+#world{position:absolute;inset:0;width:100%;height:100%;display:block}
+header{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);padding:7px 16px 6px;border-radius:12px;background:#3d2a20e0;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:1px;text-align:center}
+#front{margin:0;font-size:22px;font-weight:700;line-height:1.2}
+#stage.panning{cursor:grabbing}
+#press{position:absolute;left:-48px;top:-48px;width:96px;height:96px;pointer-events:none}
+#press::before{content:"";position:absolute;inset:0;border:3px solid #f6e6c8;border-radius:50%;opacity:.85;animation:press .16s ease-out}
+@keyframes press{from{transform:scale(.6);opacity:0}}
+#stage footer{position:absolute;inset:auto 14px 20px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;pointer-events:none;transition:opacity .15s}
+#stage.aiming footer{opacity:0}
+#tip{white-space:pre-line;position:absolute;left:0;top:0;margin:0;width:max-content;max-width:min(300px,calc(100% - 24px));padding:10px 14px;border-radius:12px;background:#f6e6c8;color:#3d2a20;font-size:16px;font-weight:700;line-height:1.4;box-shadow:0 3px 10px #1c100a80;pointer-events:none}
+#hint{margin:0;padding:10px 14px;border-radius:12px;background:#3d2a20e0;font-size:15px;line-height:1.35}
+#keys{margin-left:auto;flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:14px}
+#again{pointer-events:auto;min-height:44px;padding:0 14px;border:0;border-radius:12px;background:#3d2a20e0;color:#f6e6c8;font:inherit;font-size:15px;cursor:pointer;touch-action:none}
+#ask{position:absolute;inset:0;z-index:4;display:grid;place-items:center;padding:16px;background:#1c100a99}
+#ask>div{width:min(320px,100%);padding:18px;border-radius:14px;background:#f6e6c8;color:#3d2a20;box-shadow:0 6px 24px #1c100a99}
+#ask h2{margin:0 0 6px;font-size:19px;line-height:1.3}
+#ask p{margin:0 0 16px;font-size:16px}
+#ask div div{display:flex;gap:10px}
+#ask button{flex:1;min-height:48px;padding:0 10px;border:2px solid #a77b4c;border-radius:12px;background:none;color:inherit;font:inherit;font-weight:700;cursor:pointer}
+#ask #yes{background:#b3452f;border-color:#b3452f;color:#fff6e4}
+#again:focus-visible,#ask button:focus-visible{outline:3px solid #3d2a20;outline-offset:2px}
+#again:focus-visible{outline-color:#f6e6c8}
+#zoom{flex:none;pointer-events:auto;min-width:72px;min-height:48px;padding:0 16px;border:0;border-radius:12px;background:#f0dcb4;color:#3d2a20;font-family:inherit;font-size:16px;font-weight:700;line-height:1;box-shadow:0 4px 0 #a77b4c;cursor:pointer;touch-action:none}
+#zoom:active{transform:translateY(3px);box-shadow:0 1px 0 #a77b4c}
+#zoom:focus-visible{outline:3px solid #f6e6c8;outline-offset:3px}
+.z-far .mid,.z-far .near,.z-mid .near,.turning .seam,.light .mid,.light .near,.light .skip{display:none}
+.light{shape-rendering:optimizeSpeed}
+#box{position:relative;flex:none;height:calc(138px + var(--safe));padding-bottom:var(--safe);touch-action:none;background:#c99a62;border-top:9px solid #e2ba80;
+  box-shadow:0 -10px 22px #1c100a66;display:flex;justify-content:center;align-items:center}
+#box::before{content:"";position:absolute;inset:9px 14px calc(12px + var(--safe));border-radius:10px;background:#8a6038;box-shadow:inset 0 7px 0 #6f4b2b}
+#box.back::before{background:#a87a49}
+.tray{position:relative;display:flex;align-items:flex-end}
+.tray p{position:absolute;left:0;right:0;top:3px;margin:0;text-align:center;font-size:13px;line-height:1;color:#ecd3a2;pointer-events:none}
+.tray+.tray{margin-left:6px;padding-left:6px;border-left:2px solid #6f4b2b}
+.block{position:relative;width:clamp(48px,calc((100vw - 56px)/6),84px);height:104px;touch-action:none;cursor:grab;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;font-weight:700;font-size:15px}
+.block svg{width:clamp(48px,calc((100vw - 60px)/6),70px);aspect-ratio:1;overflow:visible;pointer-events:none}
+.block span{line-height:1.2}
+.block.away svg,.block.fresh svg{opacity:0}
+.block:not(.away) svg{animation:back .3s ease-out}
+#ghost{position:fixed;left:0;top:0;width:0;height:0;pointer-events:none;z-index:5;will-change:transform}
+#ghost svg{overflow:visible;width:1px;height:1px;display:block}
+#ghost.home{transition:transform .22s ease-out}
+[hidden]{display:none!important}
+@keyframes back{from{transform:translateY(26px);opacity:0}}
+@media(max-height:520px){#box{height:calc(104px + var(--safe))}#box .block{height:76px;font-size:14px}.block svg{width:44px}}
+@media(prefers-reduced-motion:reduce){.block:not(.away) svg{animation:none}#ghost.home{transition:none}#press::before{animation:none}}
+</style>
+</head>
+<body>
+<main id="stage">
+<svg id="world" role="img" aria-label="桌上的木製立體世界，左右滑動可以轉到四個方向，按住再拖可以移動，雙指可以拉近"></svg>
+<header><p id="front" aria-live="polite"></p></header>
+<div id="press" hidden></div>
+<p id="tip" aria-live="polite" hidden></p>
+<footer><p id="hint"></p><div id="keys"><button id="again" type="button" hidden>重新開始</button><button id="zoom" type="button">拉近</button></div></footer>
+</main>
+<div id="ask" role="dialog" aria-modal="true" aria-labelledby="ask-title" hidden><div><h2 id="ask-title"></h2><p id="ask-text"></p><div><button id="no" type="button"></button><button id="yes" type="button">重新開始</button></div></div></div>
+<section id="box" aria-label="木盒">
+<div class="tray" id="gifts"><p>空投</p></div><div class="tray" id="skies"><p>天候</p></div>
+</section>
+<div id="ghost" hidden><svg viewBox="0 0 1 1" id="ghost-art"></svg></div>
+<script>
+window.CI = {};
+CI.params = {
+  daySeconds: 360,
+  openingSeconds: 5,
+  openingDays: 30,
+
+  startPeople: 3, startHouses: 2, startGold: 40, startStock: { fish: 9, wood: 6, ore: 4 },
+
+  gatherers: 3,
+  gatherFood: 2,
+  gatherWood: .2,
+  gatherOre: .05,
+  craft: 3,
+  haul: 12,
+  perCart: 4,
+
+  guestDays: 3,
+  settleDays: 12,
+  neighborWork: .5,
+
+  heat: .2, wear: .2,
+  upkeep: [0, 0, .5, 1],
+  keepDays: 3,
+  spoil: .05,
+  storeCap: 40,
+
+  priceMin: .5, priceMax: 2, priceMove: .15,
+  fullOffer: 1.25,
+  buildBuy: 12,
+
+  bedsPerHouse: 2, maxHouses: 9, houseCost: 20, raiseCost: [40, 80, 160],
+  fadeDays: 3,
+
+  maxPeople: 18, okDays: 3, badDays: 3, okFood: 2.5,
+  smallVillage: 8, arriveEvery: 36, arriveEverySmall: 6,
+
+  stormDays: 5,
+  repairDays: 2,
+  boatCrew: 2,
+  farReach: 1,
+  cautiousReach: .4,
+  breakReach: .8,
+  blameEase: 1.1,
+
+  winterDays: 6, winterHeat: 8,
+  freeze: .7,
+  warmDays: 6, harvest: 2,
+
+  gift: { fish: 12, wood: 6, ore: 6 },
+  pileCap: 40, pileRot: .05,
+  glutEase: .9,
+
+  fear: 35, hurt: 20,
+  relief: 40, please: 25,
+  mend: .5,
+  mourn: 3,
+  numb: .5, restDays: 3,
+  faithHalf: 144,
+  high: 50, ease: 8,
+  leanDays: 1.5, leanFade: .97,
+  lazy: .6,
+  temple: [20, 50, 80], templeDays: 6,
+
+  lure: .5,
+  zeal: 1.2, hoardDays: 4, fleeDays: 24,
+  firmDays: 6,
+  echo: 1.5,
+};
+</script>
+<script>
+(() => {
+  const P = CI.params, KEY = CI.trial ? 'compassidle.save' : 'compassidle.game', V = 1;
+  const retime = (w, k) => {
+    w.time *= k;
+    for (const s of w.weather) s.until *= k;
+    for (const b of w.boats) if (b.repairAt !== null) b.repairAt *= k;
+    return w;
+  };
+  CI.store = {
+    save(world, view) {
+      try { localStorage.setItem(KEY, JSON.stringify({ v: V, daySeconds: P.daySeconds, world, view })); return true; } catch { return false; }
+    },
+    load() {
+      try {
+        const s = JSON.parse(localStorage.getItem(KEY));
+        if (s?.v !== V || !s.world?.villages?.sea?.people || !(s.world.time >= 0)) return null;
+        return { world: s.daySeconds === P.daySeconds ? s.world : retime(s.world, P.daySeconds / s.daySeconds), view: s.view ?? {} };
+      } catch { return null; }
+    },
+  };
+})();
+</script>
+<script>
+(() => {
+  const HALF = 250, k = HALF / 250, R = Math.SQRT1_2;
+  const at = (x, y) => [x * k, y * k];
+
+  const SHORE = [at(250, 74), at(167, 167), at(74, 250)];
+  const SAND = [at(250, 60), at(152, 152), at(60, 250)];
+  const FOREST = -136 * k, ROCK = -126 * k;
+
+  const LOTS = [[0, 27], [0, -27], [-30, 20], [-30, -20], [30, 20], [30, -20], [-16, 51], [-8, -50], [20, 53]];
+  const TENTS = [[-57, 17], [-59, 36], [-76, 22]], GATE = [-52, 0], GROUND = [-50, -72];
+  const OPEN = [[56, 2], [-44, -42], [50, -44], [52, 42], [-86, -20]];
+  const SPOTS = [[-5, -16], [15, -2], [2, 15], [-16, 1]];
+  const village = ([x, y], out, side) => {
+    const c = at(x, y), near = ([a, b]) => [c[0] + a * out[0] + b * side[0], c[1] + a * out[1] + b * side[1]];
+    const g = near(GROUND.map(v => v * Math.max(1, k)));
+    return { c, near, gate: near(GATE), lots: LOTS.map(near), tents: TENTS.map(near),
+      ground: { c: g, r: 28 },
+      spots: SPOTS.map(([a, b]) => [g[0] + a, g[1] + b]) };
+  };
+  const V = {
+    sea: village([110, 110], [R, R], [R, -R]),
+    forest: village([110, -110], [R, -R], [R, R]),
+    mine: village([-110, -110], [-R, -R], [R, -R]),
+  };
+  const WORKS = { sea: { c: at(194, 194), r: 31 }, forest: { c: at(202, -196), r: 27 }, mine: { c: at(-190, -184), r: 25 } };
+
+  const pq = (p, q) => at((p + q) * R, (q - p) * R);
+  const STALLS = { fish: { c: pq(-21, 45), post: pq(-28, 52) }, wood: { c: pq(49, 19), post: pq(56, 26) }, ore: { c: pq(21, -31), post: pq(28, -38) } };
+  const TEMPLE = { c: at(-5, -5), r: 15 };
+  const curve = ([a, b, c], t) => [0, 1].map(i => (1 - t) ** 2 * a[i] + 2 * t * (1 - t) * b[i] + t * t * c[i]);
+  const poly = [...Array(25)].map((_, i) => curve(SHORE, i / 24)).concat([[HALF, HALF]]);
+  const inside = (poly, x, y) => {
+    let r = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const [a, b] = poly[i], [c, d] = poly[j];
+      if ((b > y) !== (d > y) && x < (c - a) * (y - b) / (d - b) + a) r = !r;
+    }
+    return r;
+  };
+  const cut = (s, t) => [0, 1].map(i => (1 - s) * (1 - t) * SHORE[0][i] + (s * (1 - t) + t * (1 - s)) * SHORE[1][i] + s * t * SHORE[2][i]);
+  const SURF = [cut(.006, .006), cut(.006, .994), cut(.994, .994)];
+  const LEN = Math.hypot(SHORE[2][0] - SHORE[0][0], SHORE[2][1] - SHORE[0][1]);
+  const ROAD = [[0, 0], at(-100, 150), at(-250, 240)];
+  const shore = (s, inland = 0) => { const [x, y] = curve(SHORE, .5 + s / LEN); return [x - inland * R, y - inland * R]; };
+  const corner = (x, y) => Math.abs(x) > HALF || Math.abs(y) > HALF ? null : x > 0 ? y > 0 ? 'sea' : 'forest' : y > 0 ? null : 'mine';
+  CI.map = {
+    HALF, k, at, SHORE, SAND, SURF, FOREST, ROCK, ROAD, villages: V, works: WORKS,
+    corner, square: v => ({ sea: [0, 0], forest: [0, -HALF], mine: [-HALF, -HALF] })[v],
+    drop: (x, y) => {
+      if (Math.abs(x) > HALF || Math.abs(y) > HALF || inside(poly, x, y)) return null;
+      const near = (a, f) => a.reduce((p, q) => f(q) < f(p) ? q : p), d = ([a, b]) => Math.hypot(a - x, b - y);
+      const v = near(Object.keys(V), v => d(V[v].c));
+      return { village: v, at: near(OPEN.map(V[v].near), d) };
+    },
+    isSea: (x, y) => x <= HALF && y <= HALF && inside(poly, x, y),
+    shore,
+    fishing: (berth, anchor, reach) => { const [x, y] = shore(berth, -9), q = Math.min(1, reach < .5 ? reach * .9 : 1); return [x + (anchor[0] - x) * q, y + (anchor[1] - y) * q]; },
+    timid: [...Array(41)].map((_, i) => { const s = (i / 20 - 1) * 100; return shore(s, -(47 - .0045 * s * s)); }),
+    offshore: at(204, 204),
+    berths: [0, -44, 44, -57, 57, -70],
+    anchors: [[at(228, 226), at(220, 233)], [at(236, 178), at(230, 190)], [at(178, 236), at(190, 230)], [at(238, 150), at(232, 160)], [at(150, 238), at(160, 232)], [at(206, 204), at(200, 212)]],
+    rack: 84,
+    stalls: STALLS, temple: TEMPLE,
+    store: v => V[v].near([-13, 11]),
+    pile: v => V[v].near([-15, -13]),
+    blooms: v => [[14, -40], [2, 46], [-37, 42], [35, 37], [-26, -37], [-14, -72], [-26, -99], [-1, -94], [-82, -46]].map(V[v].near),
+    fire: v => V[v].near([8, -9]),
+    cartStop: (v, i) => V[v].near([-12 - i * 27, -5]),
+    cartLane: (v, b) => V[v].near([-64, b]),
+    cartMarket: (v, i) => V[v].near([36 + i * 27 - Math.hypot(...V[v].c), 5]),
+    benches: { forest: [[-15, 6], [2, -10], [11, 12], [-3, 17], [-8, -4], [17, -2]], mine: [[7, 13], [14, -5], [-3, 17], [17, 8], [4, 5], [19, -13]] },
+    road: [1, .9, .8, .7, .6, .5, .4, .3, .22].map(t => curve(ROAD, t)),
+    round: { sea: [[-26, 34], [5, 29], [28, 28]], forest: [[-26, 34], [5, 29], [25, 16], [29, -9], [34, -34]], mine: [[-40, 26], [-40, -16], [-36, -36]] },
+    rush: { forest: [at(112, -8), at(182, 76)], mine: [[-36, -14], [-28, 27], [5, 29], [28, 28], V.sea.c] },
+    mountains: [[-226, -146, 46, 58], [-152, -226, 46, 62], [-227, -227, 44, 84], [-234, -188, 30, 48], [-192, -235, 28, 50], [-112, -235, 28, 27], [-236, -106, 26, 24]].map(([x, y, b, h]) => [...at(x, y), b, h]),
+    trees: [[171, -229, 3], [203, -237, 3], [233, -227, 3], [238, -194, 3], [231, -162, 3], [142, -236, 3], [238, -148, 2], [204, -152, 1], [158, -202, 1], [188, -230, 1], [220, -238, 1], [240, -212, 1], [120, -230, 1], [234, -122, 1]].map(([x, y, n]) => [...at(x, y), n]),
+    leafy: [[-156, 219, .8], [-208, 150, .85], [-225, 78, .8], [-86, 228, .75], [-133, 103, .7]].map(([x, y, s]) => [...at(x, y), s]),
+  };
+})();
+</script>
+<script>
+(() => {
+  const P = CI.params, copy = w => structuredClone(w);
+  const VID = ['sea', 'forest', 'mine'], GOODS = ['fish', 'wood', 'ore'], OWN = { sea: 'fish', forest: 'wood', mine: 'ore' };
+  const sum = a => a.reduce((s, v) => s + v, 0);
+
+  function random(w) {
+    w.rng = (w.rng + 0x6D2B79F5) | 0;
+    let t = Math.imul(w.rng ^ (w.rng >>> 15), 1 | w.rng);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+
+  function createWorld(seed = 1) {
+    const villages = {};
+    let id = 0;
+    for (const v of VID) villages[v] = {
+      id: v, stock: { ...P.startStock }, gold: P.startGold, project: null,
+      people: Array.from({ length: P.startPeople }, () => ({ id: id++, daysHere: 99 })),
+      houses: Array.from({ length: P.startHouses }, () => ({ level: 0 })),
+      goodDays: 0, badDays: 0, badCause: null, lastArrivalDay: 0, unpaid: 0,
+      gift: { fish: 0, wood: 0, ore: 0 },
+      today: { need: null, heat: 1, lazy: 0, carried: 0, bought: { fish: 0, wood: 0, ore: 0 }, short: { fish: 0, wood: 0, ore: 0 }, poor: { fish: false, wood: false, ore: false }, idle: 0, hungry: false },
+    };
+    return {
+      day: 0, time: 0, seed, rng: seed | 0, nextMiracle: 1, nextPerson: id, villages, weather: [],
+      price: { fish: 1, wood: 1, ore: 1 }, offer: { fish: 0, wood: 0, ore: 0 }, sold: { fish: 0, wood: 0, ore: 0 },
+      blame: {}, glut: {},
+      faith: { love: 0, fear: 0, dependence: 0, face: 'forgotten', bloom: 0, statue: 0, work: 0, recent: 0, debt: 0, fled: 0, cause: null },
+      boats: [{ id: 0, reach: P.farReach, crewed: false, sailed: false, out: false, mast: 'whole', repairAt: null, cause: null }],
+    };
+  }
+
+  const beds = v => v.houses.length * P.bedsPerHouse;
+  const stage = (v, i) => v.people[i].daysHere < P.guestDays ? 'guest' : v.people[i].daysHere < P.settleDays || i >= beds(v) ? 'neighbor' : 'own';
+  const cartSeats = m => { const s = []; if (m >= 2) for (let k = 0; m - k > P.perCart * k; k++) s.push(k ? (P.perCart + 1) * k : 1); return s; };
+  function jobs(v) {
+    const st = v.people.map((_, i) => stage(v, i)), carts = cartSeats(st.filter((s, i) => i >= P.gatherers && s !== 'guest').length);
+    return v.people.map((p, i) => ({ id: p.id, stage: st[i], job: st[i] === 'guest' ? 'guest' : i < P.gatherers ? 'gather' : carts.includes(i - P.gatherers) ? 'cart' : 'craft' }));
+  }
+  const work = s => s === 'own' ? 1 : s === 'neighbor' ? P.neighborWork : 0;
+
+  const DROPS = { 'drop-fish': 'fish', 'drop-wood': 'wood', 'drop-ore': 'ore' }, KINDS = [...Object.keys(DROPS), 'storm', 'winter', 'warm'];
+  function target(m) {
+    if (m.kind === 'storm') return CI.map.isSea(m.x, m.y) ? { village: 'sea', at: [m.x, m.y] } : null;
+    if (DROPS[m.kind]) return CI.map.drop(m.x, m.y);
+    const v = KINDS.includes(m.kind) && CI.map.corner(m.x, m.y);
+    return v ? { village: v, at: [m.x, m.y] } : null;
+  }
+  const canPlace = m => !!target(m);
+  const find = (w, kind, v) => w.weather.find(s => s.kind === kind && s.corner === v), over = v => sum(GOODS.map(g => v.gift[g])) > .5;
+  const pct = n => Math.min(100, Math.max(0, n)), believe = (f, love, fear) => { f.love = pct(f.love + love); f.fear = pct(f.fear + fear); };
+
+  function applyMiracle(world, m) {
+    const to = target(m);
+    if (!to) return { world, events: [] };
+    const w = copy(world), cause = `${m.kind}-${w.nextMiracle++}`, events = [], f = w.faith, v = w.villages[to.village];
+    const emit = (type, data) => events.push({ type, cause, time: w.time, village: v.id, x: to.at[0], y: to.at[1], ...data });
+    const k = P.numb ** f.recent * (f.face === 'true' ? P.echo : 1), fresh = 1 - f.dependence / 100;
+    f.recent++; f.cause = cause;
+    const stop = kind => { const s = find(w, kind, v.id); if (s) { w.weather.splice(w.weather.indexOf(s), 1); emit(`${kind}-ended`, { early: true, was: s.id }); } return !!s; };
+    const start = (kind, days) => {
+      const again = find(w, kind, v.id), until = w.time + days * P.daySeconds;
+      if (again) Object.assign(again, { id: cause, until }); else w.weather.push({ id: cause, kind, corner: v.id, until });
+      emit(`${kind}-${again ? 'extended' : 'began'}`);
+      return !again;
+    };
+    const mend = () => { believe(f, f.debt * P.mend, 0); f.debt = 0; };
+
+    if (m.kind === 'storm' || m.kind === 'winter') {
+      const g = m.kind === 'storm' ? 'fish' : 'wood';
+      stop('warm'); start(m.kind, m.kind === 'storm' ? P.stormDays : P.winterDays);
+      w.blame[g] = { cause, calm: w.blame[g]?.calm ?? w.price[g] };
+      believe(f, -P.hurt * k, P.fear * k); f.debt = P.hurt * k;
+      if (m.kind === 'storm') wreck(w, cause, emit);
+    } else if (m.kind === 'warm') {
+      const cold = stop('winter'), rough = v.id === 'sea' && stop('storm'), first = start('warm', P.warmDays);
+      if (cold || rough) mend(); else if (first) believe(f, P.please * k * fresh, 0);
+      moveBoats(w, (type, _, data) => emit(type, data));
+    } else {
+      const g = DROPS[m.kind], n = P.gift[g] * v.people.length, lack = !!v.today.need && v.stock[g] < v.today.need[g], pile = over(v);
+      v.stock[g] += n; v.gift[g] += n;
+      w.glut[g] = { cause, calm: w.glut[g]?.calm ?? w.price[g] };
+      if (lack && w.blame[g]) mend(); else if (lack) believe(f, P.relief * k * fresh, 0); else if (!pile) believe(f, P.please * k * fresh, 0);
+      emit('gift-landed', { good: g, amount: n });
+    }
+    return { world: w, events };
+  }
+  function wreck(w, cause, emit) {
+    const out = w.boats.filter(b => b.out), far = out.filter(b => b.reach >= P.breakReach).sort((a, b) => b.reach - a.reach || a.id - b.id)[0];
+    for (const b of out) {
+      b.out = false;
+      if (b === far) {
+        Object.assign(b, { mast: 'broken', repairAt: w.time + P.repairDays * P.daySeconds, cause });
+        emit('mast-broken', { boat: b.id });
+      } else emit('boat-recalled', { boat: b.id });
+      b.reach = Math.min(b.reach, P.cautiousReach);
+    }
+  }
+
+  function moveBoats(w, emit) {
+    const crews = Math.ceil(jobs(w.villages.sea).filter(j => j.job === 'craft').length / P.boatCrew);
+    while (w.boats.length < crews) w.boats.push({ id: w.boats.length, reach: P.farReach, crewed: false, sailed: false, out: false, mast: 'whole', repairAt: null, cause: null });
+    const fair = !find(w, 'storm', 'sea') && w.villages.sea.today.idle <= .6, why = w.blame.fish?.cause ?? null;
+    w.boats.forEach((b, i) => {
+      b.crewed = i < crews;
+      const go = b.crewed && fair && b.mast !== 'broken';
+      if (go === b.out) return;
+      b.out = go;
+      if (!go) return emit('boat-idle', why ?? w.glut.fish?.cause ?? null, { boat: b.id });
+      emit(b.sailed ? 'boat-freed' : 'boat-launched', b.sailed ? why ?? b.cause : null, { boat: b.id });
+      b.sailed = true;
+    });
+  }
+
+  function settle(w, emit) {
+    const day = ++w.day, V = VID.map(v => w.villages[v]), storm = !!find(w, 'storm', 'sea'), f = w.faith, tyrant = f.face === 'tyrant';
+    const hoard = tyrant ? P.hoardDays : P.keepDays, lazy = P.lazy * f.dependence / 100;
+    const offer = {}, want = {}, need = {}, had = {};
+    for (const v of V) {
+      const own = OWN[v.id], n = v.people.length, eff = v.people.map((_, i) => work(stage(v, i))), rest = eff.slice(P.gatherers), mine = eff.slice(0, P.gatherers);
+      const carts = cartSeats(rest.filter(x => x > 0).length);
+      had[v.id] = carts.length;
+      const hauler = sum(carts.map(k => rest[k])), spec = sum(rest.filter((_, k) => !carts.includes(k))), warm = find(w, 'warm', v.id) ? P.harvest : 1, food = P.gatherFood * sum(mine) * warm;
+      for (const _ of mine) { if (random(w) < P.gatherWood) v.stock.wood++; if (random(w) < P.gatherOre) v.stock.ore++; }
+      const out = P.craft * spec * (warm * (tyrant ? P.zeal : 1) * (1 - lazy)) * (storm && v.id === 'sea' ? 0 : 1);
+      const room = Math.max(0, P.storeCap + (own === 'fish' ? P.keepDays * n : 0) - v.stock[own]), made = Math.min(out, room);
+      v.stock.fish += food; v.stock[own] += made;
+      const upkeep = sum(v.houses.map(h => P.upkeep[h.level])) / 2;
+      const nd = need[v.id] = { fish: n, wood: n * P.heat * (find(w, 'winter', v.id) ? P.winterHeat : 1) + upkeep, ore: sum(eff) * P.wear + upkeep };
+      v.today = { need: nd, heat: 1, lazy, carried: 0, bought: { fish: 0, wood: 0, ore: 0 }, short: { fish: 0, wood: 0, ore: 0 }, poor: { fish: false, wood: false, ore: false }, idle: out ? 1 - made / out : 0, hungry: false };
+
+      if (!v.project && v.stock.fish >= P.keepDays * n * .95) {
+        if (n > beds(v) && v.houses.length < P.maxHouses) v.project = { kind: 'new', house: v.houses.length, wood: P.houseCost * .5, ore: P.houseCost * .5 };
+        else if (n <= beds(v)) {
+          const levels = v.houses.map(h => h.level), low = Math.min(...levels);
+          if (low < P.raiseCost.length) v.project = { kind: 'raise', house: levels.indexOf(low), wood: P.raiseCost[low] * .5, ore: P.raiseCost[low] * .5 };
+        }
+        if (v.project) v.project.cost = v.project.wood + v.project.ore;
+        if (v.project) emit('work-began', null, { village: v.id, kind: v.project.kind, house: v.project.house });
+      }
+
+      const keep = Object.fromEntries(GOODS.map(g => [g, hoard * nd[g]]));
+      offer[v.id] = Math.min(P.haul * hauler, Math.max(0, v.stock[own] - keep[own])) * Math.min(1, (w.price[own] - P.priceMin) / (P.fullOffer - P.priceMin));
+      const d = want[v.id] = {};
+      let purse = v.gold;
+      for (const g of GOODS) {
+        if (g === own) { d[g] = 0; continue; }
+        const wish = Math.max(0, keep[g] + (g === 'fish' ? n : 0) - v.stock[g]), q = Math.min(wish, purse / w.price[g]);
+        v.today.poor[g] = q < wish && v.stock[g] + q < nd[g] - 1e-6;
+        d[g] = q; purse -= q * w.price[g];
+      }
+      const build = ['wood', 'ore'].filter(g => g !== own && v.project?.[g] > 1e-9);
+      build.forEach((g, j) => {
+        const q = Math.min(Math.max(0, v.project[g] - Math.max(0, v.stock[g] - keep[g])), purse / (build.length - j) / w.price[g], P.buildBuy);
+        d[g] += q; purse -= q * w.price[g];
+      });
+    }
+
+    VID.forEach((seller, i) => {
+      const g = GOODS[i], S = w.villages[seller], p = w.price[g], off = offer[seller], total = sum(VID.map(v => want[v][g])), q = Math.min(total, off);
+      if (total > 0) for (const v of V) {
+        const x = want[v.id][g] * q / total;
+        v.stock[g] += x; v.gold -= x * p; v.today.bought[g] = x; v.today.short[g] = want[v.id][g] - x;
+      }
+      S.stock[g] -= q; S.gold += q * p; S.today.carried = w.offer[g] = off; w.sold[g] = q;
+      if (total + off > 1e-6) w.price[g] = Math.min(P.priceMax, Math.max(P.priceMin, p * (1 + P.priceMove * (total - off) / (total + off))));
+      if (p < 1.25 && w.price[g] >= 1.25) emit('price-high', w.blame[g]?.cause ?? null, { good: g });
+      if (p > .8 && w.price[g] <= .8) emit('price-low', w.glut[g]?.cause ?? null, { good: g });
+    });
+    for (const g in w.blame) if (!w.weather.some(s => s.kind === (g === 'fish' ? 'storm' : 'winter')) && w.price[g] <= w.blame[g].calm * P.blameEase) delete w.blame[g];
+    for (const g in w.glut) if (!V.some(v => v.gift[g] > .5) && w.price[g] >= w.glut[g].calm * P.glutEase) delete w.glut[g];
+
+    for (const v of V) {
+      const n = v.people.length, nd = need[v.id], winter = find(w, 'winter', v.id);
+      let hungry = false, unpaid = false, cold = false;
+      for (const g of GOODS) {
+        const x = Math.min(v.stock[g], nd[g]);
+        if (x < nd[g] - 1e-6) { if (g === 'fish') hungry = true; else unpaid = true; }
+        if (g === 'wood') { v.today.heat = nd.wood ? x / nd.wood : 1; cold = !!winter && x < nd.wood - 1e-6 && v.stock.wood < n * P.heat * P.winterHeat * P.freeze; }
+        v.stock[g] -= x;
+      }
+      v.today.hungry = hungry;
+      const faded = v.unpaid >= P.fadeDays;
+      v.unpaid = unpaid && v.houses.some(h => P.upkeep[h.level]) ? Math.min(P.fadeDays * 2, v.unpaid + 1) : Math.max(0, v.unpaid - 1);
+      if (faded !== v.unpaid >= P.fadeDays) emit(faded ? 'paint-restored' : 'paint-faded', null, { village: v.id });
+
+      const j = v.project;
+      if (j) {
+        for (const g of ['wood', 'ore']) { const x = Math.min(j[g], Math.max(0, v.stock[g] - nd[g] * 2)); j[g] -= x; v.stock[g] -= x; }
+        if (j.wood + j.ore < 1e-6) {
+          if (j.kind === 'new') v.houses.push({ level: 0 }); else v.houses[j.house].level++;
+          v.project = null;
+          emit(j.kind === 'new' ? 'house-built' : 'house-raised', null, { village: v.id, house: j.house, level: v.houses[j.house].level });
+        }
+      }
+      v.stock.fish -= Math.max(0, v.stock.fish - P.keepDays * n) * P.spoil;
+      for (const g of ['wood', 'ore']) v.stock[g] -= Math.max(0, v.stock[g] - P.pileCap) * P.pileRot;
+      for (const g of GOODS) v.gift[g] = Math.min(v.gift[g], Math.max(0, v.stock[g] - P.keepDays * nd[g]));
+      for (const p of v.people) if (p.daysHere < 99) p.daysHere++;
+      v.goodDays = v.stock.fish >= P.okFood * n ? v.goodDays + 1 : 0;
+      if ((hungry || cold) && !v.badDays) { v.badCause = cold ? winter.id : w.blame.fish?.cause ?? w.glut[OWN[v.id]]?.cause ?? null; emit(cold ? 'cold-began' : 'hunger-began', v.badCause, { village: v.id }); }
+      v.badDays = hungry || cold ? v.badDays + 1 : 0;
+    }
+
+    for (const v of V) {
+      const n = v.people.length;
+      if (v.badDays >= (f.face === 'true' ? P.firmDays : P.badDays) && n > 1) {
+        if (find(w, 'winter', v.id) || w.blame.fish) believe(f, -P.mourn, P.mourn);
+        const p = v.people.pop(), ease = u => u.stock.fish / u.people.length;
+        const to = V.filter(u => u !== v && u.people.length < P.maxPeople && u.goodDays >= P.okDays).reduce((a, b) => !a || ease(b) > ease(a) ? b : a, null);
+        v.badDays = 0;
+        if (to) { to.people.push({ id: p.id, daysHere: 0 }); emit('person-moved', v.badCause, { village: v.id, to: to.id, person: p.id }); }
+        else emit('person-left', v.badCause, { village: v.id, person: p.id });
+      } else if (v.goodDays >= P.okDays && n < P.maxPeople && day - v.lastArrivalDay >= (n < P.smallVillage ? P.arriveEverySmall : P.arriveEvery) * (f.face === 'kind' || over(v) ? P.lure : 1)) {
+        const id = w.nextPerson++;
+        v.people.push({ id, daysHere: 0 }); v.lastArrivalDay = day;
+        emit('person-came', over(v) ? w.glut[GOODS.find(g => v.gift[g] > .5)]?.cause ?? null : f.face === 'kind' ? f.cause : null, { village: v.id, person: id });
+      }
+    }
+    dusk(w, V, emit);
+    for (const v of V) if (cartSeats(jobs(v).filter((j, i) => i >= P.gatherers && j.stage !== 'guest').length).length > had[v.id]) emit('cart-added', null, { village: v.id });
+    moveBoats(w, emit);
+  }
+
+  function faceOf(f) {
+    const high = (n, was) => n >= P.high - (was ? P.ease : 0), loved = high(f.love, /kind|true/.test(f.face)), feared = high(f.fear, /tyrant|true/.test(f.face));
+    return loved ? feared ? 'true' : 'kind' : feared ? 'tyrant' : 'forgotten';
+  }
+  function dusk(w, V, emit) {
+    const f = w.faith, q = .5 ** (1 / P.faithHalf), leaning = V.filter(v => over(v) || find(w, 'warm', v.id)).length;
+    f.love *= q; f.fear *= q; f.recent = Math.max(0, f.recent - 1 / P.restDays);
+    f.dependence = leaning ? f.dependence + P.leanDays * leaning * (1 - f.dependence / 100) : f.dependence * P.leanFade;
+    const face = faceOf(f);
+    if (face !== f.face) { f.face = face; emit('face-changed', f.cause, { face }); }
+    const want = [['bloom', f.love], ['statue', f.fear]].map(([k, x]) => [k, f[k] < 3 && x >= P.temple[f[k]] ? 1 : f[k] > 0 && x < P.temple[f[k] - 1] - P.ease ? -1 : 0]).filter(([, d]) => d);
+    f.work = want.length ? f.work + 1 : 0;
+    if (f.work >= P.templeDays) { for (const [k, d] of want) { f[k] += d; emit('temple-changed', f.cause, { part: k, level: f[k], grew: d > 0 }); } f.work = 0; }
+    if (f.face !== 'tyrant') { f.fled = 0; return; }
+    const v = V.reduce((a, b) => b.people.length > a.people.length ? b : a);
+    if (++f.fled >= P.fleeDays && v.people.length > 3) { f.fled = 0; emit('person-fled', f.cause, { village: v.id, person: v.people.pop().id }); }
+  }
+
+  const DAY = P.daySeconds;
+  const next = w => Math.min((w.day + 1) * DAY, ...w.weather.map(s => s.until), ...w.boats.map(b => b.repairAt ?? Infinity));
+  function stepTime(world, seconds) {
+    const end = world.time + seconds;
+    if (next(world) > end) { world.time = end; return { world, events: [] }; }
+    const w = copy(world), events = [], emit = (type, cause, data) => events.push({ type, cause, time: w.time, ...data });
+    for (let t; (t = next(w)) <= end;) {
+      w.time = t;
+      if (t === (w.day + 1) * DAY) settle(w, emit);
+      for (const b of w.boats) if (b.repairAt !== null && t >= b.repairAt) { Object.assign(b, { mast: 'mended', repairAt: null }); emit('mast-mended', b.cause, { boat: b.id }); }
+      const done = w.weather.filter(s => t >= s.until);
+      w.weather = w.weather.filter(s => t < s.until);
+      for (const s of done) emit(`${s.kind}-ended`, s.id, { village: s.corner });
+      moveBoats(w, emit);
+    }
+    w.time = end;
+    return { world: w, events };
+  }
+  const stepDay = world => stepTime(world, (world.day + 1) * DAY - world.time);
+
+  CI.engine = { createWorld, target, canPlace, KINDS, DROPS, over, faceOf, applyMiracle, stepTime, stepDay, jobs, beds, VID, GOODS, OWN };
+})();
+</script>
+<script>
+(() => {
+  const V = CI.view = { W: 390, H: 640, K: 1.33, CX: 195, CY: 340, k: 0, tier: 'far', turning: false, glowing: false, t: Math.PI / 4, C: 0, N: 0 };
+  V.setAngle = t => { V.t = t; V.C = Math.cos(t); V.N = Math.sin(t); };
+  V.setAngle(V.t);
+  V.project = (x, y, z = 0) => [V.CX + V.K * (x * V.C - y * V.N), V.CY + V.K * (.5 * (x * V.N + y * V.C) - .866 * z)];
+  V.unproject = (X, Y) => {
+    const u = (X - V.CX) / V.K, v = (Y - V.CY) / (.5 * V.K);
+    return [u * V.C + v * V.N, -u * V.N + v * V.C];
+  };
+  V.depth = (x, y) => x * V.N + y * V.C;
+  V.groundMatrix = (z = 0) => `matrix(${V.K * V.C} ${.5 * V.K * V.N} ${-V.K * V.N} ${.5 * V.K * V.C} ${V.CX} ${V.CY - .866 * V.K * z})`;
+  V.resize = (w, h) => {
+    const a = h / w;
+    if (a > 1.02) { V.W = 390; V.H = 390 * a; } else { V.H = 400; V.W = 400 / a; }
+    V.px = w / V.W;
+    V.CX = V.W / 2;
+    V.CY = V.H * (a > 1.02 ? .53 : .56);
+  };
+})();
+</script>
+<script>
+(() => {
+  const V = CI.view, HALF = CI.map.HALF, MIN = 100 / HALF, OPEN = 1.6, MAX = 4.2, EDGE = HALF - 14;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  Object.assign(V, { z: OPEN, f: [0, 0], MIN, OPEN });
+
+  V.pick = (X, Y) => { const p = V.project(...V.f); return V.unproject((X - V.CX) / V.z + p[0], (Y - V.CY) / V.z + p[1]); };
+  V.toScreen = (x, y, z = 0) => { const p = V.project(...V.f), q = V.project(x, y, z); return [V.CX + V.z * (q[0] - p[0]), V.CY + V.z * (q[1] - p[1])]; };
+  V.camera = (shake = 0) => { const p = V.project(...V.f), z = V.z; return `matrix(${z.toFixed(4)} 0 0 ${z.toFixed(4)} ${(V.CX - z * p[0]).toFixed(2)} ${(V.CY - z * p[1] + shake).toFixed(2)})`; };
+
+  V.sees = ({ x, y }, m = 24) => { const [X, Y] = V.toScreen(x, y); return X > -m * V.z && X < V.W + m * V.z && Y > -m * V.z && Y < V.H + m * V.z; };
+
+  const reach = z => EDGE * clamp((z / MIN - 1) / .8, 0, 1);
+  const inside = (f, z) => {
+    const r = reach(z), g = f.map(v => clamp(v, -r, r)), sum = Math.abs(g[0]) + Math.abs(g[1]), most = r * 1.56;
+    return sum > most ? g.map(v => v * most / sum) : g;
+  };
+  const soft = (f, z) => inside(f, z).map((v, i) => v + clamp((f[i] - v) * .22, -14, 14));
+  const softZ = z => z < MIN ? Math.max(MIN * .88, MIN - (MIN - z) * .3) : z > MAX ? Math.min(MAX * 1.12, MAX + (z - MAX) * .2) : z;
+  const solve = (g, m, z) => { const b = V.project(...g); return V.unproject(b[0] - (m[0] - V.CX) / z, b[1] - (m[1] - V.CY) / z); };
+
+  CI.createCamera = calm => {
+    let hold = null, fly = null, wheel = null;
+    const cam = {
+      get moving() { return !!(hold || fly || wheel); },
+      get held() { return !!hold; },
+      grab(m, dist) { fly = wheel = null; hold = { g: V.pick(...m), z0: V.z, d0: dist, m, zoom: false }; },
+      drag(m, dist) {
+        if (!hold) return;
+        hold.m = m;
+        const r = Math.log(dist / hold.d0);
+        if (!hold.zoom && Math.abs(r) > .06) { hold.zoom = true; hold.d0 *= Math.exp(Math.sign(r) * .06); }
+        hold.z = softZ(hold.z0 * (hold.zoom ? dist / hold.d0 : 1));
+      },
+      release() {
+        if (!hold) return;
+        hold = null;
+        const z = clamp(V.z, MIN, MAX);
+        cam.fly(z < MIN * 1.08 ? MIN : z, V.f);
+      },
+      fly(z, f) {
+        hold = wheel = null;
+        fly = { z, f: inside(f, z) };
+        if (calm) { V.z = fly.z; V.f = fly.f; }
+      },
+      overview() { cam.fly(MIN, [0, 0]); },
+      look(f, z = OPEN) { V.z = z; V.f = inside(f, z); },
+      zoomAt(m, factor) {
+        if (hold) return;
+        const z = clamp((wheel?.z ?? fly?.z ?? V.z) * factor, MIN, MAX);
+        fly = null;
+        if (!wheel || Math.hypot(m[0] - wheel.m[0], m[1] - wheel.m[1]) > 2) wheel = { m, g: V.pick(...m) };
+        wheel.z = z;
+      },
+      step(dt) {
+        if (hold) {
+          if (hold.z) V.z = hold.z;
+          V.f = soft(solve(hold.g, hold.m, V.z), V.z);
+          return true;
+        }
+        const k = calm ? 1 : 1 - Math.exp(-dt * 13);
+        if (wheel) {
+          V.z *= (wheel.z / V.z) ** k;
+          const done = Math.abs(V.z / wheel.z - 1) < .002;
+          if (done) V.z = wheel.z;
+          V.f = inside(solve(wheel.g, wheel.m, V.z), V.z);
+          if (done) wheel = null;
+          return true;
+        }
+        if (fly) {
+          V.z *= (fly.z / V.z) ** k;
+          V.f = V.f.map((v, i) => v + (fly.f[i] - v) * k);
+          if (Math.abs(V.z / fly.z - 1) < .002 && Math.hypot(V.f[0] - fly.f[0], V.f[1] - fly.f[1]) < .1) { V.z = fly.z; V.f = fly.f; fly = null; }
+          return true;
+        }
+        return false;
+      },
+    };
+    return cam;
+  };
+})();
+</script>
+<script>
+(() => {
+  const V = CI.view, NS = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs, parent) => {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  };
+  const f1 = n => n.toFixed(2);
+  const set = (e, k, v) => { const c = e.was ??= {}; if (c[k] !== v) { c[k] = v; e.setAttribute(k, v); } };
+  const show = (e, on) => { if (e.shown !== on) { e.shown = on; e.style.display = on ? '' : 'none'; } };
+
+  const C = {
+    sea: '#c05f45', forest: '#7d9a55', mine: '#6d7f92',
+    wall: '#f0dcb4', wallForest: '#cda26c', wallMine: '#bdb7aa',
+    gold: '#e2a72e', skin: '#f3cda4', wood: '#8a6440', pale: '#ecd3a2',
+    sail: '#fbf1da', window: '#5b4a3e', lamp: '#ffb27a', stone: '#9b968d',
+    leaf: '#6f9a55', pine: '#4f7d48',
+  };
+  const hex = c => [1, 3, 5].map(i => parseInt(c.substr(i, 2), 16));
+  const paint = (c, m = 1, mix = .16) => {
+    const w = [214, 150, 84];
+    return 'rgb(' + hex(c).map((v, i) => Math.max(0, Math.min(255, Math.round((v + (w[i] - v) * mix) * m)))).join() + ')';
+  };
+
+  const L = [-.55, .5, .67];
+  const lit = n => .7 + .38 * Math.max(0, n[0] * L[0] + n[1] * L[1] + n[2] * L[2]);
+  const SH = [.5, -.45];
+  const rel = (x, y, z) => [V.K * (x * V.C - y * V.N), V.K * (.5 * (x * V.N + y * V.C) - .866 * z)];
+  const pts = a => a.map(p => { const q = rel(p[0], p[1], p[2]); return f1(q[0]) + ',' + f1(q[1]); }).join(' ');
+  const facing = n => (n[0] * V.N + n[1] * V.C) * .866 + n[2] * .5 > .01;
+
+  function normals(faces) {
+    const all = faces.flatMap(f => f.p), ce = [0, 1, 2].map(i => all.reduce((s, p) => s + p[i], 0) / all.length);
+    for (const f of faces) {
+      const [a, b, c] = f.p, u = b.map((v, i) => v - a[i]), w = c.map((v, i) => v - a[i]);
+      let n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+      const m = Math.hypot(...n) || 1, s = n.reduce((t, v, i) => t + v * (a[i] - ce[i]), 0) < 0 ? -1 : 1;
+      f.n = n.map(v => v * s / m);
+    }
+    return faces;
+  }
+
+  function box({ x = 0, y = 0, w, d, z = 0, h, roof, r = 0, c, rc = c, mix, rmix }) {
+    const a = x - w / 2, b = x + w / 2, e = y - d / 2, g = y + d / 2, t = z + h;
+    const cs = [[a, e], [b, e], [b, g], [a, g]], F = [];
+    for (let i = 0; i < 4; i++) { const A = cs[i], B = cs[(i + 1) % 4]; F.push({ p: [[...A, z], [...B, z], [...B, t], [...A, t]], c, mix }); }
+    if (roof === 'point') for (let i = 0; i < 4; i++) F.push({ p: [[...cs[i], t], [...cs[(i + 1) % 4], t], [x, y, t + r]], c: rc, mix: rmix });
+    else if (roof === 'gable') F.push(
+      { p: [[a, e, t], [a, g, t], [a, y, t + r]], c }, { p: [[b, e, t], [b, g, t], [b, y, t + r]], c },
+      { p: [[a, e, t], [b, e, t], [b, y, t + r], [a, y, t + r]], c: rc }, { p: [[a, g, t], [b, g, t], [b, y, t + r], [a, y, t + r]], c: rc });
+    else F.push({ p: [...cs.map(q => [...q, t])], c: rc, mix: rmix });
+    return normals(F);
+  }
+  const windows = ({ w, d, z = 0, h }) => {
+    const a = w / 2, b = d / 2, cs = [[-a, -b], [a, -b], [a, b], [-a, b]], ns = [[0, -1, 0], [1, 0, 0], [0, 1, 0], [-1, 0, 0]], F = [];
+    for (let i = 0; i < 4; i++) {
+      const A = cs[i], B = cs[(i + 1) % 4], m = s => [A[0] + (B[0] - A[0]) * s, A[1] + (B[1] - A[1]) * s];
+      for (const [s, u] of [[.16, .4], [.6, .84]])
+        F.push({ p: [[...m(s), z + h * .35], [...m(u), z + h * .35], [...m(u), z + h * .78], [...m(s), z + h * .78]], c: C.window, n: ns[i], pane: true });
+    }
+    return F;
+  };
+
+  const planks = faces => faces.filter(f => f.p.length === 4).map(f => {
+    const [a, b, c, d] = f.p, m = (p, q, s) => p.map((v, i) => v + (q[i] - v) * s);
+    return { seams: [.27, .52, .77].map(s => [m(a, d, s), m(b, c, s)]), p: f.p, c: f.c, n: f.n };
+  });
+  const door = ({ w, d, z = 0, h }, x, y) => {
+    const n = Math.abs(x) > Math.abs(y) ? [-Math.sign(x), 0, 0] : [0, -Math.sign(y), 0];
+    const at = (s, t) => n[0] ? [n[0] * w / 2, s, z + t] : [s, n[1] * d / 2, z + t];
+    return { p: [at(-1.3, 0), at(1.3, 0), at(1.3, h * .7), at(-1.3, h * .7)], c: '#7a4f33', n, pane: true, dark: true };
+  };
+
+  class Piece {
+    constructor(layer, x, y, bias = 0) { this.x = x; this.y = y; this.z = 0; this.bias = bias; this.d = 0; this.el = el('g', {}, layer); }
+    place() {
+      const [X, Y] = V.project(this.x, this.y, this.z);
+      this.X = X; this.Y = Y;
+      this.d = V.depth(this.x, this.y) + this.bias;
+      set(this.el, 'transform', `translate(${f1(X)} ${f1(Y)})`);
+    }
+    turn() { this.place(); }
+  }
+
+  class Solid extends Piece {
+    constructor(layer, x, y, faces, glow) {
+      super(layer, x, y);
+      this.lamp = glow ? el('path', { fill: C.lamp }, glow) : null;
+      this.faces = faces.map(f => {
+        if (f.seams) return { ...f, on: true, e: el('path', { class: 'near seam', stroke: paint(f.c, lit(f.n) * .8), 'stroke-width': .3, fill: 'none' }, this.el) };
+        if (f.only) return { ...f, on: true };
+        const fill = f.pane ? f.c : paint(f.c, lit(f.n), f.mix);
+        return { ...f, on: true, e: el('polygon', f.pane ? { fill, class: 'mid' } : { fill, stroke: fill, 'stroke-width': .8, 'stroke-linejoin': 'round', ...(f.fine && { class: 'mid' }) }, this.el),
+          g: f.pane && !f.dark && !!glow };
+      });
+    }
+    turn() {
+      this.place();
+      const lamp = this.lamp && V.glowing;
+      if (lamp) set(this.lamp, 'transform', `translate(${f1(this.X)} ${f1(this.Y)})`);
+      const fine = V.tier !== 'far' && !V.light, seams = V.tier === 'near' && !V.turning;
+      this.stale = !fine || !seams || !lamp;
+      let light = '';
+      for (const f of this.faces) {
+        if (f.only) { if (lamp && facing(f.n)) light += 'M' + pts(f.p).replace(/ /g, 'L') + 'Z'; continue; }
+        if (f.seams ? !seams : (f.pane || f.fine) && !fine && !(f.g && lamp)) continue;
+        const on = facing(f.n);
+        if (on !== f.on) { f.on = on; f.e.style.display = on ? '' : 'none'; }
+        if (!on) continue;
+        if (f.seams) { f.e.setAttribute('d', f.seams.map(s => 'M' + pts(s).replace(' ', 'L')).join('')); continue; }
+        const p = pts(f.p);
+        f.e.setAttribute('points', p);
+        if (f.g && lamp) light += 'M' + p.replace(/ /g, 'L') + 'Z';
+      }
+      if (lamp) set(this.lamp, 'd', light);
+    }
+  }
+
+  const low = p => Math.max(0, Math.min(1, p.guard ? (V.depth(p.x, p.y) - V.depth(...p.guard)) / 30 : V.depth(p.x, p.y) / (1.25 * CI.map.HALF)));
+
+  class Mountain extends Piece {
+    constructor(layer, x, y, b, h) {
+      super(layer, x, y);
+      this.b = b; this.h = h;
+      this.faces = this.shape(h).map(f => { const fill = paint(C.stone, lit(f.n), .1); return { e: el('polygon', { fill, stroke: fill, 'stroke-width': .8, 'stroke-linejoin': 'round' }, this.el) }; });
+      this.caps = this.faces.map((_, i) => el('polygon', { fill: paint('#f2ede2', lit(this.shape(h)[i].n), .05) }, this.el));
+    }
+    snow(on) { this.cold = on; }
+    shape(h) {
+      const s = this.b / 2, cs = [[-s, -s], [s, -s], [s, s], [-s, s]];
+      return normals(cs.map((c, i) => ({ p: [[...c, 0], [...cs[(i + 1) % 4], 0], [0, 0, h]] })).concat({ p: cs.map(c => [...c, 0]) })).slice(0, 4);
+    }
+    turn() {
+      this.place();
+      const h = this.h * (1 - .72 * low(this));
+      this.shape(h).forEach((f, i) => {
+        const on = facing(f.n), [a, b, t] = f.p, q = this.cold ? .66 : .28, cap = p => p.map((v, j) => v * q + t[j] * (1 - q));
+        this.faces[i].e.style.display = this.caps[i].style.display = on ? '' : 'none';
+        if (on) { this.faces[i].e.setAttribute('points', pts(f.p)); this.caps[i].setAttribute('points', pts([cap(a), cap(b), t])); }
+      });
+    }
+  }
+
+  class Tree extends Piece {
+    constructor(layer, x, y, s, kind) {
+      super(layer, x, y);
+      this.s = s; this.kind = kind;
+      if (typeof kind === 'number') {
+        const stand = [[[0, 0, 1]], [[-7, -2, .95], [6, 2, 1.1]], [[1, -6, 1.12], [-11, 0, .92], [10, 3, 1]]][kind - 1];
+        const cone = stand.flatMap(([a, b, q]) => [[-6, 9], [-13, 7.4], [-20, 5.6]].map(([y, r]) => [a, b + y * q, r * q, 13 * q]));
+        el('path', { d: stand.map(([a, b, q]) => `M${a - 1.7 * q} ${b + 1}v${-9 * q}h${3.4 * q}v${9 * q}Z`).join(''), fill: paint('#7a5638') }, this.el);
+        el('path', { d: cone.map(([a, y, r, h]) => `M${f1(a - r)} ${f1(y)}Q${a} ${f1(y + 3.4)} ${f1(a + r)} ${f1(y)}L${a} ${f1(y - h)}Z`).join(''), fill: paint(C.pine, 1.06) }, this.el);
+        const half = g => cone.map(([a, y, r, h]) => `M${a} ${f1(y + 1.7)}Q${f1(a + g * r * .6)} ${f1(y + 1.4)} ${f1(a + g * r)} ${f1(y)}L${a} ${f1(y - h)}Z`).join('');
+        this.halves = [half(1), half(-1)];
+        this.shade = el('path', { fill: paint(C.pine, .8) }, this.el);
+      } else {
+        el('rect', { x: -1.7, y: -9, width: 3.4, height: 10, rx: 1.2, fill: paint('#7a5638') }, this.el);
+        const b = kind === 'bush' ? [[-3, 5]] : [[-13, 8.6], [-22, 6.2]];
+        for (const [y, r] of b) el('circle', { cy: y, r, fill: paint(C.leaf, .92) }, this.el);
+        this.hl = el('g', { fill: paint(C.leaf, 1.16) }, this.el);
+        for (const [y, r] of b) el('circle', { cy: y, r: r * .48 }, this.hl);
+        if (kind === 'bush') for (const [a, y] of [[-2, -1.6], [1.8, -4.2], [2.6, -.8]]) el('circle', { cx: a, cy: y, r: 1.1, fill: '#c94f3a' }, this.el);
+      }
+    }
+    snow(on) { for (const e of this.leaves ??= [...this.el.querySelectorAll('path,circle')].slice(typeof this.kind === 'number' ? 1 : 0)) { e.green ??= e.getAttribute('fill') ?? ''; const c = on ? e === this.shade ? '#b9c8d0' : '#eaf0f1' : e.green; if (c) e.setAttribute('fill', c); } if (this.hl) this.hl.setAttribute('fill', on ? '#ffffff' : paint(C.leaf, 1.16)); }
+    turn() {
+      const [X, Y] = V.project(this.x, this.y), s = this.s * (this.kind === 'bush' ? 1 : 1 - .42 * low(this));
+      this.d = V.depth(this.x, this.y);
+      this.el.setAttribute('transform', `translate(${f1(X)} ${f1(Y)}) scale(${s.toFixed(3)})`);
+      const u = L[0] * V.C - L[1] * V.N;
+      if (this.shade && this.dim !== +(u > 0)) this.shade.setAttribute('d', this.halves[this.dim = +(u > 0)]);
+      if (this.hl) this.hl.setAttribute('transform', `translate(${f1(u * 4)} ${f1((.5 * V.depth(L[0], L[1]) - .58) * 3.4)})`);
+    }
+  }
+
+  class Prop extends Piece {
+    constructor(layer, x, y, art) { super(layer, x, y); this.size = 1; this.parts = art.map(a => el('path', { fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', ...a }, this.el)); }
+    place() {
+      if (this.size === 1) return super.place();
+      const [X, Y] = V.project(this.x, this.y, this.z);
+      this.d = V.depth(this.x, this.y) + this.bias;
+      set(this.el, 'transform', `translate(${f1(X)} ${f1(Y)}) scale(${this.size})`);
+    }
+  }
+  const ART = {
+    rack: () => [{ d: 'M-11 0L-9 -15L-7 0M7 0L9 -15L11 0M-11 -13.5H11', stroke: paint(C.wood), 'stroke-width': 1.5 },
+      ...[-6, -2, 2, 6].map(a => ({ d: `M${a} -13Q${a - 2.3} -9.6 ${a} -6.6Q${a + 2.3} -9.6 ${a} -13ZM${a} -7l-1.7 2.4h3.4Z`, fill: '#8fb8c9' }))],
+    frame: () => [{ d: 'M-9 1V-15M9 1V-15M0 4V-12M-9 -7H9M-9 -14H9M-9 -7L0 -4L9 -7', stroke: paint(C.pale, .96), 'stroke-width': 1.8 }, { d: 'M-7 4H5M-5 1.6H7', stroke: paint(C.wood), 'stroke-width': 2.2 }],
+    deer: () => [{ d: 'M-5 0V-6M-2.6 0V-6M3 0V-6M5.2 0V-6', stroke: paint('#8c5c38'), 'stroke-width': 1.3 }, { d: 'M-6 -5.4Q-6.6 -10.4 -2 -10.2H3.6L6.4 -15.6A2 2 0 0 1 10.4 -14.4L7.4 -8.6Q6.8 -5 4.6 -5Z', fill: paint('#b97f4c') },
+      { d: 'M7.6 -16L6 -20.4M7 -18.4L8.6 -20.6M9 -16L10.4 -19.8', stroke: paint(C.pale), 'stroke-width': .9 }],
+    hare: () => [{ d: 'M-6 0C-7.4 -6 1 -8.4 3.4 -4.8L4 -7L2.6 -12.4L5.6 -8.4L6.4 -12.2L6.8 -7.2A2.6 2.6 0 0 1 6.6 -2.6Q6 0 3.4 0Z', fill: paint('#a9794e') }, { d: 'M-6.4 -3.6A1.6 1.6 0 1 0 -6.4 -.8A1.6 1.6 0 1 0 -6.4 -3.6', fill: '#f4ecdc' }],
+    duck: () => [{ d: 'M-7 -5.4Q-4 -4.6 -1 -5Q2 -5 2.4 -7.4A2.7 2.7 0 1 1 6.2 -5Q6.4 0 .4 .4Q-5.6 .6 -7 -5.4Z', fill: '#f3efe3' }, { d: 'M6.6 -8.4L10 -7.2L6.8 -6.4Z', fill: '#d98a2f' }, { d: 'M-4 -3.2Q0 -.6 3 -3.4', stroke: '#b9b09c', 'stroke-width': 1 }],
+    logs: () => [{ d: 'M-9 -2.4H9M-7 -6.6H8M-5 -10.6H6', stroke: paint('#8a5f3c'), 'stroke-width': 4.4 }, { d: 'M9 -2.4h.1M8 -6.6h.1M6 -10.6h.1', stroke: paint(C.pale), 'stroke-width': 3.4 }],
+    stump: () => [{ d: 'M-4 -4V0Q0 1.8 4 0V-4Z', fill: paint('#7a5638') }, { d: 'M-4 -4A4 1.9 0 1 0 4 -4A4 1.9 0 1 0 -4 -4', fill: paint(C.pale) }],
+    rock: () => [{ d: 'M-6 1L-5 -4L-1 -6.6L4 -4.6L6 1Q0 2.6 -6 1Z', fill: paint(C.stone, .98, .1) }, { d: 'M-1 -6.6L4 -4.6L6 1Q3 2 .6 2Z', fill: paint(C.stone, .78, .1) }],
+  };
+
+  const bloom = (x, y, r, c) => [{ d: [[0, -1], [.95, -.31], [.59, .81], [-.59, .81], [-.95, -.31]].map(([a, b]) => `M${f1(x + a * r * .8)} ${f1(y + b * r * .8)}h.1`).join(''), stroke: c, 'stroke-width': f1(r * 1.25) }, { d: `M${x} ${y}h.1`, stroke: '#fff4d0', 'stroke-width': f1(r * .8) }];
+  const PETAL = ['#e0708f', '#f4f0e6', '#e98a5a', '#c97fc0'];
+  Object.assign(ART, {
+    bunch: i => {
+      const at = [[-8.6, -7.4], [-4.2, -12], [.8, -8.8], [5.4, -13.2], [9.2, -7.8]].map(([x, y]) => [i % 2 ? -x : x, y - i % 3 * .7]), r = 2.8, two = [PETAL[i % 4], PETAL[(i + 1) % 4]];
+      const dots = q => at.filter((_, j) => j % 2 === q).flatMap(([x, y]) => [[0, -1], [.95, -.31], [.59, .81], [-.59, .81], [-.95, -.31]].map(([a, b]) => `M${f1(x + a * r * .85)} ${f1(y + b * r * .85)}h.1`)).join('');
+      return [{ d: at.map(([x, y]) => `M${f1(x * .35)} 0Q${f1(x * .5)} ${f1(y * .6)} ${f1(x)} ${f1(y)}`).join(''), stroke: paint(C.leaf, .8), 'stroke-width': 1.3 },
+        { d: 'M-1 .6Q-8 .4 -10.6 -4.4Q-4.4 -4.6 -1 .6ZM1 .6Q8 .4 10.8 -4Q4.6 -4.6 1 .6ZM-1.6 .6Q-3.4 -4 -.4 -6.6Q2.4 -3.4 1.6 .6Z', fill: paint(C.leaf, .95), stroke: 'none' },
+        ...[0, 1].map(q => ({ d: dots(q), stroke: two[q], 'stroke-width': f1(r * 1.3) })), { d: at.map(([x, y]) => `M${f1(x)} ${f1(y)}h.1`).join(''), stroke: C.gold, 'stroke-width': f1(r * .95) }];
+    },
+    flowers: i => [{ d: 'M-3.6 0Q-4.4 -3 -3.4 -5M.2 .6Q0 -4 .8 -8M4 0Q4.6 -2.4 3.8 -4.4', stroke: paint(C.leaf, .9), 'stroke-width': 1.2 }, ...bloom(-3.6, -5.4, 2, PETAL[i % 4]), ...bloom(.8, -8.6, 2.3, PETAL[(i + 1) % 4]), ...bloom(4, -4.8, 1.9, PETAL[(i + 2) % 4])],
+    weeds: i => [{ d: i % 2 ? 'M-4 .5Q-5 -4 -7 -7M-2 .8Q-2 -6 -3.4 -11M0 1Q.6 -5 0 -9M2 .8Q3 -6 5.4 -10M4 .5Q5.4 -3 8 -5' : 'M-3 .6Q-3.4 -4 -6 -8M-1 .9Q-1 -6 .6 -10M1.4 .9Q2.6 -4 2.4 -8M3.4 .6Q5 -3.4 7.4 -6', stroke: paint('#7f9a4c', 1, .1), 'stroke-width': 1.5 }],
+    god: n => [...(n > 2 ? [{ d: [...Array(9)].map((_, i) => { const a = Math.PI * (1 + i / 8); return `M${f1(Math.cos(a) * 6)} ${f1(-19.5 + Math.sin(a) * 6)}L${f1(Math.cos(a) * (i % 2 ? 9 : 11.4))} ${f1(-19.5 + Math.sin(a) * (i % 2 ? 9 : 11.4))}`; }).join(''), stroke: '#f3cd6a', 'stroke-width': 1.3 }] : []),
+      { d: 'M-6 0L-3.9 -14.5Q0 -18.6 3.9 -14.5L6 0Q0 2.4 -6 0Z', fill: C.gold }, { d: 'M1.6 1.1L1.4 -16.6Q3 -16 3.9 -14.5L6 0Q4.4 .9 1.6 1.1Z', fill: '#b98420' }, { d: 'M0 -19.5h.1', stroke: C.gold, 'stroke-width': 8 }, { d: 'M1.6 -16.2A3.9 3.9 0 0 0 1.6 -22.8A4 4 0 0 1 1.6 -16.2Z', fill: '#b98420' },
+      { d: 'M-7.8 1V-20', stroke: '#b98420', 'stroke-width': 1.5 }, { d: 'M-7.8 -21.6h.1', stroke: '#f3cd6a', 'stroke-width': 4 }, { d: 'M-3.4 -10.4L-7.4 -11.6', stroke: '#d1981f', 'stroke-width': 2.4 }],
+    fire: () => [{ d: 'M-6 .6L5.4 -2.6M-5.4 -2.4L6 .8', stroke: paint('#6b4629'), 'stroke-width': 2.8 }, { d: 'M-5 -1.6Q-6.6 -7 -2 -11Q-1.6 -8 .4 -7.4Q.6 -12 3 -15.6Q3.4 -10.6 5.4 -7.6Q7 -4 4.6 -1.4Q0 1 -5 -1.6Z', fill: '#e5702f' }, { d: 'M-2.6 -1.4Q-3.4 -4.6 -.4 -7Q.8 -5 1.8 -8.4Q3.8 -4.6 2.8 -1.4Q0 .2 -2.6 -1.4Z', fill: '#ffd169' }],
+  });
+  class Fire extends Prop {
+    constructor(layer, glow, x, y) { super(layer, x, y, ART.fire()); this.lit = false; this.k = 1; this.lamp = el('g', { fill: '#ff9a3d' }, glow); for (const [r, o] of [[34, .1], [24, .12], [14, .16]]) el('ellipse', { rx: r, ry: r * .56, opacity: o }, this.lamp); this.flames = this.parts.slice(1); this.k = 1; }
+    place() { super.place(); set(this.lamp, 'transform', `translate(${f1(this.X)} ${f1(this.Y - 3)}) scale(${this.k})`); }
+    burn(t, k) { this.k = k; const q = `scale(${f1(k * (1 + .07 * Math.sin(t * 9)))} ${f1(k * (1 + .14 * Math.sin(t * 7.3)))})`; for (const e of this.flames) set(e, 'transform', q); }
+  }
+
+  const heap = (good, n, x = 0, wide = false) => {
+    const at = (w, h, one) => { const per = !wide ? one : one > 1 ? 5 : 2, cells = wide ? Math.ceil(n * per / 2) : n * per;
+      return [...Array(cells)].map((_, i) => { const row = Math.floor(i / per); return [x + (i % per - (per - 1) / 2) * w + (row % 2 && good !== 'fish' ? w * .25 : 0), -row * h]; }); };
+    const o = (a, y, r) => `M${f1(a - r)} ${f1(y)}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`;
+    if (good === 'fish') { const p = at(8.4, 3.4, 1); return [p.map(([a, y]) => `M${f1(a - 4.2)} ${f1(y)}h8.4v-3.2h-8.4Z`).join(''), p.slice(wide ? -2 : -1).map(([a, y]) => `M${f1(a - 3.6)} ${f1(y - 3.2)}q1.8 -2.8 3.6 0q1.8 -2.8 3.6 0Z`).join(''), p.map(([a, y]) => `M${f1(a - 4.2)} ${f1(y - 1.6)}h8.4`).join('')]; }
+    if (good === 'wood') { const p = at(3.5, 3.1, 2); return [p.map(([a, y]) => o(a, y - 1.7, 1.75)).join(''), p.map(([a, y]) => o(a, y - 1.7, 1.15)).join(''), '']; }
+    const p = at(3.7, 2.8, 2); return [p.map(([a, y]) => `M${f1(a - 2.2)} ${f1(y)}l.6 -2.6l1.7 -.9l1.7 1l.5 2.5Z`).join(''), p.map(([a, y]) => `M${f1(a - 1.6)} ${f1(y - 2.6)}l1.7 -.9l1.7 1l-1.7 .8Z`).join(''), ''];
+  };
+  const TINT = { fish: ['#b98a56', '#a9d3e2', '#8a6038'], wood: ['#7a5230', '#ecd3a2', '#7a5230'], ore: ['#6d737c', '#a9b0b8', '#6d737c'] };
+  class Heaps extends Piece {
+    constructor(layer, x, y, goods, size, gap = 9.6, gifted = false) {
+      super(layer, x, y); this.size = size; this.levels = {}; this.gifted = gifted;
+      if (goods.length > 1 && !gifted) el('path', { d: 'M-15 1.2H15', stroke: paint(C.wood), 'stroke-width': 2, 'stroke-linecap': 'round' }, this.el);
+      this.parts = goods.map((g, i) => ({ g, x: (i - (goods.length - 1) / 2) * gap, e: TINT[g].map((c, j) => el('path', j < 2 ? { fill: c } : { fill: 'none', stroke: c, 'stroke-width': .5 }, this.el)), bow: gifted && el('path', { fill: 'none', stroke: C.gold, 'stroke-width': 1.3, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, this.el) }));
+    }
+    set(levels) {
+      if (this.gifted) {
+        const has = this.parts.filter(p => levels[p.g]);
+        has.forEach((p, i) => { const x = (i - (has.length - 1) / 2) * 17; if (p.x !== x) { p.x = x; this.levels[p.g] = -1; } });
+      }
+      for (const p of this.parts) {
+        const n = levels[p.g] ?? 0;
+        if (n === this.levels[p.g]) continue;
+        this.levels[p.g] = n;
+        heap(p.g, n, p.x, this.gifted).forEach((d, i) => p.e[i].setAttribute('d', d));
+        if (p.bow) { const h = f1(Math.ceil(n / 2) * { fish: 3.4, wood: 3.1, ore: 2.8 }[p.g] + (p.g === 'fish' ? 1 : 1.6)), x = p.x; p.bow.setAttribute('d', n ? `M${x} 0V${-h}M${x} ${-h}q-3.4 -3.6 -3.6 -.6q.6 1.6 3.6 .6q3.4 -3.6 3.6 -.6q-.6 1.6 -3.6 .6` : ''); }
+      }
+    }
+    place() { Prop.prototype.place.call(this); }
+  }
+  const PAR = 33, SPAN = 23;
+  class Post extends Prop {
+    constructor(layer, x, y, color) {
+      super(layer, x, y, [{ d: 'M0 0V-63', stroke: paint(C.wood, .72), 'stroke-width': 4.4 }, { d: 'M0 -.5V-62.5', stroke: paint(C.pale), 'stroke-width': 2.4 }]);
+      this.bar = el('path', { fill: 'none', 'stroke-width': 5.6 }, this.el);
+      el('path', { d: `M-7.4 ${-PAR}H7.4`, stroke: '#3d2a20', 'stroke-width': 4.6, 'stroke-linecap': 'round' }, this.el);
+      el('path', { d: `M-7.4 ${-PAR}H7.4`, stroke: '#fffaf0', 'stroke-width': 2.6, 'stroke-linecap': 'round' }, this.el);
+      this.ball = el('g', {}, this.el); this.h = PAR;
+      el('circle', { r: 7.7, fill: '#3d2a20' }, this.ball);
+      el('circle', { r: 7, fill: '#fffaf0' }, this.ball);
+      el('circle', { r: 5.3, fill: paint(color, 1.02, .02) }, this.ball);
+      this.to(1, 1);
+    }
+    to(price, k) {
+      const goal = PAR + SPAN * Math.log2(price);
+      this.h += (goal - this.h) * k; if (Math.abs(goal - this.h) < .05) this.h = goal;
+      const h = this.h.toFixed(1);
+      set(this.ball, 'transform', `translate(0 ${-h})`);
+      set(this.bar, 'd', Math.abs(h - PAR) < 1 ? '' : `M0 ${-PAR}V${-h}`); set(this.bar, 'stroke', h > PAR ? '#d8432a' : '#2f6db3');
+    }
+  }
+
+  const PACK = (() => {
+    const berry = [[-1.9, -5.6], [0, -6.5], [1.9, -5.6]].map(([a, b]) => `M${a - 1.3} ${b}a1.3 1.3 0 1 0 2.6 0a1.3 1.3 0 1 0 -2.6 0`).join('');
+    const fish = [-1.9, .2, 2.1].map(a => `M${a} -5Q${a - 1.7} -7.4 ${a} -9.2Q${a + 1.7} -7.4 ${a} -5ZM${a} -8.8l-1.4 -1.8h2.8Z`).join('');
+    const hare = 'M-3.4 -5C-3.4 -8 .6 -8.4 1.6 -6.8A1.9 1.9 0 1 1 3.2 -4.6ZM1.9 -8L1 -11.4L2.7 -8.4L3.4 -11.2L3.5 -7.8Z';
+    const duck = 'M-3.6 -5C-4 -7.4 -1.4 -7.4 .6 -6.8A1.9 1.9 0 1 1 3.4 -6.6L5.2 -6.4L3.2 -5Z';
+    return { flower: ['M-1.6 -5.4a1.7 1.7 0 1 0 .1 0M1.9 -6.4a1.7 1.7 0 1 0 .1 0M.2 -8.2a1.7 1.7 0 1 0 .1 0', '#e0708f'], duck: [duck, '#f3efe3'], berry: [berry, '#c94f3a'], hare: [hare, '#b98a5e'], fish: [fish, '#8fb8c9'], ore: ['M-3 -5l.6 -2.6l2 -1.2l2.2 1l.8 2.8Z', '#8d959e'] };
+  })();
+  const HOOD = 'M-5.3 .3A5.3 5.5 0 0 1 5.3 .3Q0 2.7 -5.3 .3Z';
+  const TRAVEL = CI.TRAVEL = { cloth: '#7f6a5a', hair: '#654833', straw: '#cfa768', sack: '#e9dfc8',
+    hat: 'M-8.6 -1.4Q-8.4 -3 -4.5 -3.3Q-4.3 -7.6 0 -7.6Q4.3 -7.6 4.5 -3.3Q8.4 -3 8.6 -1.4Q8 .7 0 .8Q-8 .7 -8.6 -1.4Z', band: 'M-4.6 -3.4Q0 -1.9 4.6 -3.4L4.5 -4.7Q0 -3.2 -4.5 -4.7Z' };
+  class Doll extends Piece {
+    constructor(layer, shadows, x, y, color) {
+      super(layer, x, y);
+      this.face = 0; this.up = 0; this.hop = 0; this.lean = 0; this.load = 0; this.packs = {};
+      this.in = el('g', {}, this.el);
+      this.body = el('path', { d: 'M-4.3 0V-7A4.3 4.3 0 0 1 4.3 -7V0Q0 1.9 -4.3 0Z' }, this.in);
+      this.side = el('path', { d: 'M1.2 .9V-11A4.3 4.3 0 0 1 4.3 -7V0Q2.9 .8 1.2 .9Z' }, this.in);
+      this.head = el('g', {}, this.in);
+      this.back = el('circle', { r: 5.3, cy: -.9 }, this.head);
+      this.skin = el('circle', { r: 4.6 }, this.head);
+      this.eyes = el('path', { d: 'M-2.4 0a.7 .7 0 1 0 1.4 0a.7 .7 0 1 0 -1.4 0M1 0a.7 .7 0 1 0 1.4 0a.7 .7 0 1 0 -1.4 0', fill: '#33261f' }, this.head);
+      this.hat = el('path', { d: HOOD }, this.head);
+      this.shadow = el('circle', { r: 3.6, fill: '#1d2430', 'fill-opacity': .2 }, shadows);
+      this.dye(color);
+    }
+    dye(color) {
+      if (this.color === color) return;
+      this.color = color; this.posed = false;
+      const far = this.traveller = color === TRAVEL.cloth;
+      for (const [e, m] of [[this.body, 1], [this.side, .82]]) e.setAttribute('fill', paint(color, m));
+      this.back.setAttribute('fill', far ? paint(TRAVEL.hair) : paint(color, .8));
+      this.back.setAttribute('r', far ? 4.7 : 5.3); this.back.setAttribute('cy', far ? -1.5 : -.9);
+      this.hat.setAttribute('fill', far ? paint(TRAVEL.straw) : paint(color, 1.08));
+      this.hat.setAttribute('d', far ? TRAVEL.hat : HOOD);
+      if (far && !this.band) this.band = el('path', { d: TRAVEL.band, fill: paint(TRAVEL.hair) }, this.head);
+      if (far && !this.hands) {
+        this.hands = el('g', {}, this.in);
+        el('path', { d: 'M-3.8 -6.8L-5 -3.4M3.8 -6.8L5 -3.4', fill: 'none', stroke: paint(color, .72), 'stroke-width': 2.4, 'stroke-linecap': 'round' }, this.hands);
+        el('path', { d: 'M-5.1 -2.7h.1M5.1 -2.7h.1', stroke: SKIN[0], 'stroke-width': 2.5, 'stroke-linecap': 'round' }, this.hands);
+      }
+      if (this.band) show(this.band, far);
+      if (this.hands) show(this.hands, far && !this.pull);
+    }
+    carry(h) {
+      for (const k in this.packs) show(this.packs[k], k === h);
+      if (!h || this.packs[h]) return;
+      const g = this.packs[h] = el('g', h === 'bundle' ? {} : { class: 'mid' }, this.in);
+      if (h === 'bundle') {
+        this.in.insertBefore(g, this.body);
+        el('path', { d: 'M5.6 -3.4L-9.6 -12.6', stroke: paint(C.wood), 'stroke-width': 1.3, 'stroke-linecap': 'round' }, g);
+        el('path', { d: 'M-9 -12.2L-10.8 -9.6A4 3.8 0 1 0 -6.8 -9.4Z', fill: paint(TRAVEL.sack), stroke: paint('#5b4a3e'), 'stroke-width': .4, 'stroke-linejoin': 'round' }, g);
+        return;
+      }
+      if (h === 'log') { el('path', { d: 'M-6 -5.2L6 -6.8M-5.6 -2.8L6.4 -4.4', stroke: paint('#8a5f3c'), 'stroke-width': 2.5, 'stroke-linecap': 'round' }, g); el('path', { d: 'M6 -6.8h.1M6.4 -4.4h.1', stroke: C.pale, 'stroke-width': 1.8, 'stroke-linecap': 'round' }, g); return; }
+      const [what, tint] = PACK[h];
+      el('path', { d: what, fill: tint, stroke: paint('#5b4a3e'), 'stroke-width': .25 }, g);
+      el('path', { d: 'M-3.7 -5.4H3.7L2.8 -1.8H-2.8Z', fill: paint('#b07c46') }, g);
+      el('path', { d: 'M-3.4 -4.2H3.4M-3.1 -3H3.1', stroke: paint('#8a6038'), 'stroke-width': .4 }, g);
+    }
+    reins(far) {
+      show(this.arms ??= el('g', { class: 'mid' }, this.el), !!this.pull);
+      if (!this.pull || far) return;
+      const key = this.pull.yaw.toFixed(2) + V.t.toFixed(3) + this.color;
+      if (key === this.held) return;
+      this.held = key;
+      this.rein ??= [el('path', { stroke: paint(C.wood), 'stroke-width': 1.5, 'stroke-linecap': 'round' }, this.arms), el('path', { fill: 'none', 'stroke-width': 2.6, 'stroke-linecap': 'round' }, this.arms), el('path', { stroke: SKIN[0], 'stroke-width': 3, 'stroke-linecap': 'round' }, this.arms)];
+      const c = Math.cos(this.pull.yaw), s = Math.sin(this.pull.yaw), w = (f, l, z) => rel(f * c - l * s, f * s + l * c, z), d = ['', '', ''];
+      for (const q of [-1, 1]) {
+        if (V.depth(-q * s, q * c) < -.35) continue;
+        const h = w(0, q * GRIP, 6.8), a = w(1.5, q * GRIP, 6.9), b = w(-9, q * (GRIP - .8), 6.4), x = Math.max(-3.4, Math.min(3.4, h[0]));
+        d[0] += `M${f1(a[0])} ${f1(a[1])}L${f1(b[0])} ${f1(b[1])}`; d[1] += `M${f1(x)} -7.6L${f1(h[0])} ${f1(h[1])}`; d[2] += `M${f1(h[0])} ${f1(h[1])}h.1`;
+      }
+      this.rein.forEach((e, i) => e.setAttribute('d', d[i])); this.rein[1].setAttribute('stroke', paint(this.color, .9));
+    }
+    place() {
+      const [X, Y] = V.project(this.x, this.y, this.z), far = V.tier === 'far', u = this.up, look = u > .02;
+      this.d = V.depth(this.x, this.y) + this.bias;
+      set(this.el, 'transform', far ? `translate(${X.toFixed(1)} ${(Y - this.hop).toFixed(1)})` : `translate(${f1(X)} ${f1(Y)})`);
+      set(this.in, 'transform', far ? 'translate(0 0)' : `translate(0 ${f1(-this.hop)}) rotate(${this.lean.toFixed(1)})`);
+      const fishing = !!this.boat && !this.scared && !this.mate, key = `${this.load || ''}${+fishing}`;
+      if (key !== this.had) {
+        this.had = key; this.carry(this.load);
+        if (fishing && !this.rod) this.rod = el('path', { class: 'near', d: 'M2 -5L13 -15V1', fill: 'none', stroke: paint(C.wood), 'stroke-width': .5, 'stroke-linejoin': 'round' }, this.el);
+        if (this.rod) show(this.rod, fishing);
+      }
+      if (this.pull || this.arms) this.reins(far);
+      if (this.hands) show(this.hands, this.traveller && !this.pull);
+      if (this.load === 'bundle') set(this.packs.bundle, 'transform', Math.cos(this.face + V.t) < -.05 ? 'scale(-1 1)' : 'scale(1 1)');
+      show(this.eyes, u > .3);
+      if (!far || look || this.wasUp || !this.posed) {
+        this.posed = true;
+        const side = Math.cos(this.face + V.t);
+        set(this.head, 'transform', `translate(${(side * (1 - u)).toFixed(1)} ${(-12.6 - u * .4).toFixed(1)}) scale(${(1 + u * .14).toFixed(2)})`);
+        const tip = `translate(0 ${(-u * (this.traveller ? 2.6 : 3.4)).toFixed(1)}) scale(1 ${(1 - u * (this.traveller ? .3 : .72)).toFixed(2)})`;
+        set(this.hat, 'transform', tip);
+        if (this.band) set(this.band, 'transform', tip);
+        if (look) set(this.eyes, 'transform', `translate(${(side * 2.6 * (1 - u)).toFixed(1)} ${(2.5 - u * 2.3).toFixed(1)}) scale(${(.72 + u * .4).toFixed(2)})`);
+        set(this.skin, 'fill', SKIN[Math.round(u * 6)] ?? SKIN[0]);
+        this.wasUp = look;
+      }
+      if (!this.boat) set(this.shadow, 'transform', `translate(${(this.x + 1.5).toFixed(1)} ${(this.y - 1.4).toFixed(1)})`);
+    }
+  }
+  const PULL = 21, GRIP = 5.4;
+  const SKIN = [...Array(7)].map((_, i) => 'rgb(' + [[238, 255], [193, 217], [152, 174]].map(([a, b]) => Math.round(a + (b - a) * i / 6)).join() + ')');
+
+  class Cart extends Piece {
+    constructor(layer, shadows, x, y, color) {
+      super(layer, x, y);
+      this.yaw = 0; this.reach = PULL; this.cargo = []; this.color = color; this.key = '';
+      this.shadow = el('ellipse', { rx: 9, ry: 5.4, fill: '#1d2430', 'fill-opacity': .18 }, shadows);
+      this.e = {};
+      for (const k of ['shaft', 'farWheel', 'a', 'b', 'floor', 'c0', 't0', 'c1', 't1', 'nearWheel', 'spokes']) this.e[k] = el('path', { 'stroke-linejoin': 'round' }, this.el);
+      for (const [k, w] of [['shaft', 1.5], ['spokes', .8]]) for (const [n, v] of [['stroke', paint(C.wood, k === 'shaft' ? 1 : .8)], ['stroke-width', w], ['fill', 'none'], ['stroke-linecap', 'round']]) this.e[k].setAttribute(n, v);
+      this.e.floor.setAttribute('fill', paint('#d9b27c'));
+      for (const k of ['farWheel', 'nearWheel']) for (const [n, v] of [['fill', paint(C.pale, .96)], ['stroke', paint(C.wood, .8)], ['stroke-width', 1.5]]) this.e[k].setAttribute(n, v);
+    }
+    fill(cargo) { this.cargo = cargo; this.key = ''; }
+    place() {
+      super.place();
+      set(this.shadow, 'transform', `translate(${(this.x + 1).toFixed(1)} ${(this.y - 1).toFixed(1)}) rotate(${(this.yaw * 57.3).toFixed(0)})`);
+      const key = this.yaw.toFixed(2) + V.t.toFixed(3) + this.reach;
+      if (key === this.key) return;
+      this.key = key;
+      const c = Math.cos(this.yaw), s = Math.sin(this.yaw), w = (f, l, z) => [f * c - l * s, f * s + l * c, z], D = a => 'M' + pts(a).replace(/ /g, 'L') + 'Z';
+      const block = (f0, f1_, l, z0, z1) => {
+        const side = facing(w(0, 1, 0)) ? 1 : -1, end = facing(w(1, 0, 0)) ? f1_ : f0;
+        return [D([w(f0, side * l, z0), w(f1_, side * l, z0), w(f1_, side * l, z1), w(f0, side * l, z1)]), D([w(end, -l, z0), w(end, l, z0), w(end, l, z1), w(end, -l, z1)]), D([w(f0, -l, z1), w(f1_, -l, z1), w(f1_, l, z1), w(f0, l, z1)]), side];
+      };
+      const [a, b, top, side] = block(-7, 7, 4.4, 4.4, 7.6), e = this.e;
+      set(e.a, 'd', a); set(e.b, 'd', b); set(e.floor, 'd', top);
+      set(e.a, 'fill', paint(this.color, lit(w(0, side, 0)))); set(e.b, 'fill', paint(this.color, lit(w(facing(w(1, 0, 0)) ? 1 : -1, 0, 0))));
+      const ring = l => D([...Array(10)].map((_, i) => w(-1 + Math.cos(i * .628) * 4.7, l, 4.7 + Math.sin(i * .628) * 4.7)));
+      set(e.farWheel, 'd', ring(-side * 5.6)); set(e.nearWheel, 'd', ring(side * 5.6));
+      const bar = (p, q) => 'M' + pts([p, q]).replace(' ', 'L');
+      set(e.spokes, 'd', [0, 1.05, 2.09].map(q => bar(w(-1 + Math.cos(q) * 4.2, side * 5.7, 4.7 + Math.sin(q) * 4.2), w(-1 - Math.cos(q) * 4.2, side * 5.7, 4.7 - Math.sin(q) * 4.2))).join(''));
+      set(e.shaft, 'd', [-1, 1].map(q => bar(w(6, q * 4, 6), w(this.reach + 1.5, q * GRIP, 6.8))).join('') + bar(w(7, -4, 6), w(7, 4, 6)));
+      const front = facing(w(1, 0, 0)), n = this.cargo.length;
+      for (let i = 0; i < 2; i++) {
+        const j = n === 2 ? (front ? i : 1 - i) : i, g = this.cargo[j];
+        if (!g) { set(e['c' + i], 'd', ''); set(e['t' + i], 'd', ''); continue; }
+        const [f0, f2] = n === 1 ? [-6, 6] : j ? [.4, 6] : [-6, -.4], [p, q, t] = block(f0, f2, 3.7, 7.4, 7.8 + g.level * 2.5);
+        set(e['c' + i], 'd', p + q); set(e['t' + i], 'd', t);
+        set(e['c' + i], 'fill', { fish: '#c79c66', wood: '#a06d42', ore: '#7d848d' }[g.good]); set(e['t' + i], 'fill', { fish: '#a9d3e2', wood: '#ecd3a2', ore: '#a9b0b8' }[g.good]);
+        for (const k of ['c', 't']) { set(e[k + i], 'stroke', { fish: '#8a6038', wood: '#7a5230', ore: '#5d646d' }[g.good]); set(e[k + i], 'stroke-width', .7); }
+      }
+    }
+  }
+
+  const WALL = { sea: C.wall, forest: C.wallForest, mine: C.wallMine };
+  function house(v, level, look, x, y, snow) {
+    const plain = level === 0, gray = look === 'empty', dull = look === 'faded';
+    const wall = gray ? '#b5aea3' : plain ? '#d8b988' : WALL[v], roof = snow ? '#f2f5f5' : gray ? '#9d968b' : C[v], mix = snow ? .02 : gray ? .05 : dull ? .62 : plain ? .42 : .16;
+    const b = [{ w: 15, d: 13, h: 7 }, { w: 17, d: 15, h: 9 }, { w: 17, d: 15, h: 15 }, { w: 17.4, d: 15.4, z: 8, h: 10 }][level], r = [6, 8.5, 9, 12][level];
+    const shell = box({ ...b, c: wall, roof: 'gable', r, rc: roof, rmix: mix, mix: gray ? .05 : .16 }), F = [], top = (b.z ?? 0) + b.h + r;
+    const base = level === 3 ? { w: 15.6, d: 13.6, h: 8 } : null;
+    if (base) F.push(...box({ ...base, c: gray ? '#a8a197' : '#cfc7b8', mix: .06 }).slice(0, 4));
+    F.push(...shell);
+    if (level >= 2) F.push(...box({ x: 5, w: 3.2, d: 3.2, z: top - 3, h: level === 3 ? 6.5 : 5.5, c: gray ? '#9d968b' : '#b98a72' }).map(f => ({ ...f, fine: true })));
+    F.push(...planks(shell));
+    if (level > 0) F.push(...windows(level === 2 ? { ...b, h: 8, z: 6.4 } : b)); else F.push(...windows({ w: b.w, d: b.d, h: 6 }).map(f => ({ ...f, only: true })));
+    F.push(door(base ?? { ...b, h: Math.min(b.h, 9) }, x, y));
+    return { faces: F, height: top * .7 };
+  }
+
+  const DECK = [[12, 0], [5, 5], [-8, 4.6], [-10, 0], [-8, -4.6], [5, -5]], KEEL = [[8, 0], [3.6, 3], [-7, 2.8], [-8.4, 0], [-7, -2.8], [3.6, -3]];
+  class Boat extends Piece {
+    constructor(layer, shadows, x, y) {
+      super(layer, x, y, 0);
+      this.yaw = 0; this.roll = 0; this.fall = 0; this.mast = 'whole'; this.key = '';
+      const st = { 'stroke-width': .8, 'stroke-linejoin': 'round' };
+      this.sides = DECK.map(() => el('polygon', st, this.el));
+      this.deck = el('polygon', { fill: paint('#a9804f'), stroke: paint('#d9b27c'), 'stroke-width': 1.3, 'stroke-linejoin': 'round' }, this.el);
+      this.sail = el('polygon', { fill: paint(C.sail, 1, .08), stroke: paint(C.sail, .9, .08), 'stroke-width': .8, 'stroke-linejoin': 'round' }, this.el);
+      this.stump = el('path', { stroke: paint(C.wood, .95), 'stroke-width': 2.2, 'stroke-linecap': 'round' }, this.el);
+      this.pole = el('path', { stroke: paint(C.wood, .95), 'stroke-width': 2, 'stroke-linecap': 'round' }, this.el);
+      this.shadow = el('ellipse', { rx: 9.5, ry: 4.6, fill: '#1d2430', 'fill-opacity': .18 }, shadows);
+    }
+    setMast(state) {
+      this.mast = state; this.key = '';
+      if (state === 'mended') { this.fall = 0; this.pole.setAttribute('stroke', paint('#f3dfb6', 1.05, 0)); }
+    }
+    place() {
+      super.place();
+      set(this.el, 'transform', `translate(${f1(this.X)} ${f1(this.Y)}) rotate(${this.roll.toFixed(1)})`);
+      set(this.shadow, 'transform', `translate(${f1(this.x + 1.5)} ${f1(this.y - 1.4)}) rotate(${f1(this.yaw * 57.3)})`);
+      const key = this.yaw.toFixed(2) + V.t.toFixed(3) + this.fall.toFixed(2);
+      if (key === this.key) return;
+      this.key = key;
+      const c = Math.cos(this.yaw), s = Math.sin(this.yaw), w = (f, l, z) => [f * c - l * s, f * s + l * c, z];
+      const top = DECK.map(p => w(...p, 5)), bot = KEEL.map(p => w(...p, 0)), n = DECK.length;
+      this.sides.forEach((e, i) => {
+        const j = (i + 1) % n, ex = top[j][0] - top[i][0], ey = top[j][1] - top[i][1], m = Math.hypot(ex, ey), nn = [ey / m, -ex / m, -.2];
+        const on = facing(nn);
+        e.style.display = on ? '' : 'none';
+        if (on) { const f = paint(C.sea, lit(nn)); e.setAttribute('points', pts([bot[i], bot[j], top[j], top[i]])); set(e, 'fill', f); set(e, 'stroke', f); }
+      });
+      this.deck.setAttribute('points', pts(top));
+      const a = this.fall * 1.95, zb = 12, up = h => w(3, Math.sin(a) * h, zb + Math.cos(a) * h);
+      const line = (e, p, q) => e.setAttribute('d', 'M' + pts([p, q]).replace(' ', 'L'));
+      line(this.stump, w(3, 0, 5), w(3, 0, zb));
+      line(this.pole, w(3, 0, zb), up(25));
+      const back = h => { const p = up(h); return [p[0] - 14 * c, p[1] - 14 * s, p[2]]; };
+      this.sail.setAttribute('points', pts([up(24), up(9), back(9)]));
+    }
+  }
+
+  class Wave extends Piece {
+    constructor(layer, x, y, w) {
+      super(layer, x, y);
+      this.home = [x, y]; this.el.setAttribute('class', 'skip');
+      this.in = el('g', {}, this.el);
+      el('path', { d: `M${-w} 1.5Q${-w * .55} -9 0 -9T${w} 1.5Z`, fill: '#5b93a6' }, this.in);
+      el('path', { d: `M${-w * .62} -5Q${-w * .4} -9.4 0 -9.4T${w * .62} -5Q0 -8 ${-w * .62} -5Z`, fill: '#e9f2ee' }, this.in);
+    }
+    set(h) { set(this.in, 'transform', `scale(1 ${h.toFixed(2)})`); }
+  }
+
+  const FACE = { storm: ['#4d7f93', '#3a6274', '#7fb2c0'], winter: ['#a9c0cf', '#8aa4b6', '#e9f1f5'], warm: ['#d2764b', '#ab5a37', '#f0aa7c'],
+    'drop-fish': ['#c0935f', '#9c7345', '#d9b27c'], 'drop-wood': ['#8a5f3c', '#6d4a2d', '#a97a50'], 'drop-ore': ['#848c96', '#69717b', '#a5adb6'] };
+  const blockArt = (s, kind = 'storm') => {
+    const q = (x, y, z) => { const R = Math.SQRT1_2; return f1(s * (x - y) * R) + ',' + f1(s * (.5 * (x + y) * R - .866 * z)); };
+    const P = (a, f, w = 1.6) => `<polygon points="${a.map(p => q(...p)).join(' ')}" fill="${f}" stroke="${f}" stroke-width="${w}" stroke-linejoin="round"/>`;
+    const gold = kind === 'warm' ? '#ffdf83' : kind === 'winter' ? '#c98f1c' : C.gold;
+    const line = (a, w = 1.9, c = gold) => `<polyline points="${a.map(p => q(...p)).join(' ')}" fill="none" stroke="${c}" stroke-width="${f1(w * s / 1.33)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    const [l, r, t] = FACE[kind], sides = [(a, h) => [a, 10, h], (a, h) => [10, -a, h]], top = (a, b) => [a, b, 20];
+    const ring = (g, x, y, R, n = 14) => [...Array(n + 1)].map((_, i) => g(x + Math.cos(i * 2 * Math.PI / n) * R, y + Math.sin(i * 2 * Math.PI / n) * R));
+    const star = (g, y, R, n, twig) => [...Array(n)].map((_, i) => { const a = i * 2 * Math.PI / n + Math.PI / n, c = Math.cos(a), d = Math.sin(a), at = (u, v) => g(c * u - d * v, y + d * u + c * v); return line([at(twig ? 0 : R * .62, 0), at(R, 0)], 1.6) + (twig ? line([at(R * .8, R * .26), at(R * .52, 0), at(R * .8, -R * .26)], 1.3) : ''); }).join('');
+    let art = P([[-10, 10, 0], [10, 10, 0], [10, 10, 20], [-10, 10, 20]], l) + P([[10, 10, 0], [10, -10, 0], [10, -10, 20], [10, 10, 20]], r) + P([[-10, -10, 20], [10, -10, 20], [10, 10, 20], [-10, 10, 20]], t);
+    const rim = line([[-10, 10, 20], [10, 10, 20], [10, -10, 20], [-10, -10, 20], [-10, 10, 20]], 1.5);
+    if (kind === 'storm') {
+      const wave = (g, z) => line([...Array(9)].map((_, i) => g(-7 + i * 1.75, z + Math.sin(i * 1.57) * 1.7)));
+      return art + rim + [6, 12].map(z => sides.map(g => wave(g, z)).join('')).join('') + line([...Array(15)].map((_, i) => { const a = i * .62, R = .9 + i * .42; return [Math.cos(a) * R, Math.sin(a) * R, 20]; }), 1.7);
+    }
+    if (kind === 'winter') return art + rim + star(top, 0, 7.6, 6, true) + sides.map(g => star(g, 10, 6.4, 6, true)).join('');
+    if (kind === 'warm') return art + rim + [top, ...sides].map((g, i) => P(ring(g, 0, i ? 10 : 0, 3), gold, .5) + star(g, i ? 10 : 0, i ? 6.8 : 7.8, 8)).join('');
+    if (kind === 'drop-fish') art += sides.map(g => line([g(-10, 6.6), g(10, 6.6)], 1, '#7c5a35') + line([g(-10, 13.4), g(10, 13.4)], 1, '#7c5a35') + P([...Array(13)].map((_, i) => { const u = i / 12 * Math.PI * 2; return g(-1 + Math.cos(u) * 5.4, 10 + Math.sin(u) * 3.1); }), '#a9d3e2', .6) + P([g(3.4, 10), g(7.6, 13), g(7.6, 7)], '#a9d3e2', .6) + P(ring(g, -3.8, 10.7, .6, 6), '#3d2a20', .4)).join('');
+    if (kind === 'drop-wood') art += sides.map(g => [[-5.2, 5], [0, 5], [5.2, 5], [-5.2, 10.2], [0, 10.2], [5.2, 10.2], [-5.2, 15.4], [0, 15.4], [5.2, 15.4]].map(([x, y]) => P(ring(g, x, y, 2.3, 10), '#ecd3a2', .4) + line(ring(g, x, y, 1.1, 8), .6, '#b98a56')).join('')).join('');
+    if (kind === 'drop-ore') art += P([[-10, 10, 20], [-10, 10, 9], [-3, 10, 13]], '#9aa2ac', .4) + P([[10, 10, 0], [10, 10, 12], [2, 10, 5]], '#737b85', .4) + P([[10, 10, 20], [10, 10, 11], [10, 2, 15]], '#7b838d', .4) + P([[10, -10, 0], [10, -10, 13], [10, -3, 6]], '#59616b', .4) + P([[-3, 10, 15.6], [2.6, 10, 13], [.4, 10, 8.4], [-4.6, 10, 10]], '#c9d0d7', .4);
+    const band = 2.6;
+    return art + line([[0, 10, 0], [0, 10, 20], [0, -10, 20]], band) + line([[10, 0, 0], [10, 0, 20], [-10, 0, 20]], band) + P([[0, 0, 20], [-6, 1, 25], [-5.4, 5, 22.4]], gold, 1) + P([[0, 0, 20], [1, -6, 25], [5, -5.4, 22.4]], '#f0c65a', 1);
+  };
+
+  CI.pieces = { el, f1, C, paint, lit, L, SH, set, show, box, windows, planks, door, house, Heaps, Post, Cart, PULL, Piece, Solid, Mountain, Tree, Prop, Fire, ART, Doll, Boat, Wave, blockArt };
+})();
+</script>
+<script>
+(() => {
+  const V = CI.view, M = CI.map, { el, f1, C, paint, lit, SH, box, planks, house, Heaps, Post, Cart, PULL, set, Solid, Mountain, Tree, Prop, Fire, ART, Doll, Boat, Wave, Piece, blockArt } = CI.pieces;
+  const { HALF, k } = M, SIDE = HALF * 2, Z = 58;
+  const VID = ['sea', 'forest', 'mine'];
+
+  function create(svg) {
+    const root = el('g', {}, svg);
+    const layer = id => el('g', { id }, root);
+    const S = { svg, root, table: layer('table'), cutaway: layer('cutaway'), ground: layer('ground'), marks: layer('ground-marks'), pieces: layer('pieces'), signs: layer('signs'), weather: layer('weather'), night: layer('night'), falling: layer('falling') };
+
+    S.wood = el('rect', { x: -2000, y: -2000, width: 5000, height: 5000, fill: '#5c4030' }, S.table);
+    S.planks = el('path', { stroke: '#4c3427', 'stroke-width': 1.6, fill: 'none' }, S.table);
+    S.baseShadow = el('g', { fill: '#1c100a' }, S.table);
+    for (const [g, o] of [[14, .1], [8, .13], [3, .2]]) el('rect', { x: -HALF + 12 - g, y: -HALF - 10 - g, width: SIDE + g * 2, height: SIDE + g * 2, rx: g + 2, opacity: o }, S.baseShadow);
+
+    const H = HALF, CN = [[H, H], [H, -H], [-H, -H], [-H, H]];
+    const GRASS = '#a9c37b', WOODS = '#8fb06d', ROCK = '#b9b4a6', SEA = '#6fa9bb', SAND = '#e6d3a2';
+    const [sa, sb] = [H - M.SHORE[0][1], H - M.SAND[0][1]];
+    const edge = [[[0, sa, SEA], [sa, sb, SAND], [sb, H - M.FOREST, GRASS], [H - M.FOREST, SIDE, WOODS]], [[0, H + M.FOREST, WOODS], [H + M.FOREST, H - M.ROCK, GRASS], [H - M.ROCK, SIDE, ROCK]],
+      [[0, H + M.ROCK, ROCK], [H + M.ROCK, SIDE, GRASS]], [[0, SIDE - sb, GRASS], [SIDE - sb, SIDE - sa, SAND], [SIDE - sa, SIDE, SEA]]];
+    S.grain = [];
+    S.sides = CN.map((A, i) => {
+      const B = CN[(i + 1) % 4], n = [(A[0] + B[0]) / SIDE, (A[1] + B[1]) / SIDE, 0], m = lit(n), g = el('g', {}, S.cutaway);
+      el('rect', { x: 0, y: 0, width: SIDE, height: Z, fill: paint('#a77b4c', m) }, g);
+      const gr = el('g', { class: 'near', stroke: paint('#8a6038', m), 'stroke-width': .7, fill: 'none' }, g);
+      for (const [y, w] of [[14, 2.5], [21, -2], [28, 1.8], [36, -1.4]]) el('path', { d: `M0 ${y}Q${SIDE * .08} ${y + w} ${SIDE * .17} ${y}T${SIDE * .35} ${y + w * .4}T${SIDE * .6} ${y}T${SIDE} ${y}` }, gr);
+      S.grain.push(gr);
+      for (const [a, b, c] of edge[i]) {
+        const deep = c === SEA ? 14 : 7;
+        el('rect', { x: a, y: 0, width: b - a, height: deep, fill: paint(c, m, .08) }, g);
+      }
+      return { A, B, n, g };
+    });
+
+    const G = (d, o) => el('path', { d, fill: 'none', ...o }, S.ground), q = (x, y) => M.at(x, y).join(' ');
+    const curve = ([a, b, c]) => `M${a}Q${b} ${c}`;
+    const seaD = `${curve(M.SHORE)}H${H}Z`;
+    el('rect', { x: -H, y: -H, width: SIDE, height: SIDE, fill: paint('#b4cd84', 1, .06) }, S.ground);
+    G(`M${H} ${-H}V${M.FOREST}Q${q(202, -114)} ${q(176, -130)}T${q(144, -178)}Q${q(122, -212)} ${-M.FOREST} ${-H}Z`, { fill: paint('#97b873', 1, .06) });
+    G(`M${-H} ${-H}V${M.ROCK}Q${q(-196, -104)} ${q(-170, -124)}T${q(-138, -178)}Q${q(-110, -204)} ${M.ROCK} ${-H}Z`, { fill: paint('#c2bdae', 1, .06) });
+    let tufts = '';
+    for (let i = 0; i < 220; i++) {
+      const x = ((i * .618034) % 1 - .5) * SIDE * .96, y = ((i * .754878) % 1 - .5) * SIDE * .96;
+      if (x + y < 270 * k) tufts += `M${f1(x)} ${f1(y)}l1.6 1.6m.6 -2.4l1.8 1.8`;
+    }
+    G(tufts, { class: 'mid', stroke: paint('#93b065', 1, .06), 'stroke-width': .9, 'stroke-linecap': 'round' });
+    G(`${curve(M.SAND)}H${H}Z`, { fill: '#ecdcae' });
+    S.wet = G(curve(M.SURF), { stroke: '#d3bd8b', 'stroke-width': 7 });
+    const PATH = '#e3d0a0', eachV = f => VID.map(v => f(M.villages[v], M.works[v], v)).join('');
+    G(eachV(v => `M0 0L${v.c}`) + `M${M.ROAD[0]}Q${M.ROAD[1]} ${M.ROAD[2]}`, { stroke: PATH, 'stroke-width': 8.5 });
+    for (const v of VID) el('circle', { cx: M.villages[v].c[0], cy: M.villages[v].c[1], r: 16, fill: PATH }, S.ground);
+    G(eachV((v, w, id) => `M${v.gate}L${v.ground.c}M${v.c}L${id === 'sea' ? M.shore(0, 4) : w.c}`), { stroke: PATH, 'stroke-width': 4.5 });
+    el('circle', { r: 36, fill: '#e9d9ae' }, S.ground);
+    for (const g in M.stalls) el('circle', { cx: M.stalls[g].c[0], cy: M.stalls[g].c[1], r: 17, fill: '#e9d9ae' }, S.ground);
+    G(seaD, { fill: '#79b3c4' });
+    G(`M${q(250, 144)}Q${q(188, 188)} ${q(144, 250)}H${H}V${H}Z`, { fill: '#69a5b8' });
+    const DASH = { fill: 'none', 'stroke-width': 1.7, 'stroke-dasharray': '5 4.5' };
+    for (const v of VID) {
+      const { ground: g } = M.villages[v], w = M.works[v];
+      el('circle', { cx: g.c[0], cy: g.c[1], r: g.r + 1, fill: '#dedb9f' }, S.ground);
+      el('circle', { cx: g.c[0], cy: g.c[1], r: g.r, stroke: paint(C[v], v === 'sea' ? 1.05 : .92, .02), ...DASH }, S.ground);
+      if (v !== 'sea') el('circle', { cx: w.c[0], cy: w.c[1], r: w.r, fill: v === 'forest' ? '#c3b184' : '#a9a497' }, S.ground);
+    }
+    S.snow = {}; S.sunny = {};
+    for (const v of VID) {
+      const [sx, sy] = [Math.sign(M.villages[v].c[0]), Math.sign(M.villages[v].c[1])], n = 9, at = (a, b) => `${f1(a * sx)} ${f1(b * sy)}`, step = (H - 16) / n;
+      const wavy = [...Array(n)].map((_, i) => { const a = H - i * step; return `Q${at(a - step / 2, i % 2 ? 24 : 4)} ${at(a - step, 14)}`; }).join('') + [...Array(n)].map((_, i) => { const b = 16 + i * step; return `Q${at(i % 2 ? 5 : 23, b + step / 2)} ${at(14, b + step)}`; }).join('');
+      const land = v === 'sea' ? `M${at(H, 14)}${wavy}L${M.SHORE[2]}Q${M.SHORE[1]} ${M.SHORE[0]}Z` : `M${at(H, 14)}${wavy}L${at(H, H)}Z`;
+      const g = S.snow[v] = el('g', { opacity: 0 }, S.ground), c = M.villages[v].c;
+      el('path', { d: land, fill: '#eef3f4', opacity: .9 }, g);
+      let drift = '';
+      for (let i = 0; i < 46; i++) { const a = 22 + (i * .618034 % 1) * (H - 34), b = 22 + (i * .754878 % 1) * (H - 34), x = a * sx, y = b * sy; if (v === 'sea' && M.isSea(x + 14, y + 14)) continue; if (Math.hypot(x - c[0], y - c[1]) > 58) drift += `M${f1(x - 5)} ${f1(y)}q5 -3.4 10 0`; }
+      el('path', { d: drift, fill: 'none', stroke: '#cbd9e0', 'stroke-width': 1.6, 'stroke-linecap': 'round' }, g);
+      const w = S.sunny[v] = el('g', { opacity: 0 }, S.ground);
+      el('path', { d: land, fill: '#ffd873', opacity: .34 }, w);
+      for (const e of [g, w]) e.style.display = 'none';
+    }
+    S.timid = G('M' + M.timid.map(p => p.map(f1)).join('L'), { stroke: paint(C.sea, 1.1, .02), ...DASH });
+    S.timid.style.opacity = 0; S.timid.style.transition = 'opacity 3s';
+    { const [x, y] = M.villages.sea.ground.c; el('ellipse', { cx: x + 1, cy: y - 2, rx: 11, ry: 8, fill: '#8fc0cb', stroke: '#c9c48a', 'stroke-width': 2.5 }, S.ground); }
+    S.seaDark = G(seaD, { fill: '#24485a', opacity: 0 });
+    S.foam = G(curve(M.SURF), { stroke: '#f1f6f0', 'stroke-width': 1.6, opacity: .9 });
+
+    const shadows = el('g', { class: 'skip' }, S.marks);
+    const still = el('g', { fill: '#1d2430', stroke: '#1d2430', opacity: .17 }, shadows);
+    S.zone = el('g', {}, S.marks); S.zones = {};
+    const area = (id, ...parts) => { const g = S.zones[id] = el('g', {}, S.zone); g.style.display = 'none'; for (const [tag, o] of parts) el(tag, o, g); };
+    area('storm', ['path', { d: seaD, fill: '#ffe9a6', opacity: .5 }], ['path', { d: curve(M.SHORE), stroke: C.gold, 'stroke-width': 3, fill: 'none' }]);
+    for (const v of VID) {
+      const [x, y] = M.square(v), [cx, cy] = M.villages[v].c;
+      area('corner-' + v, ['rect', { x: x + 3, y: y + 3, width: H - 6, height: H - 6, rx: 14, fill: '#ffe9a6', 'fill-opacity': .42, stroke: C.gold, 'stroke-width': 4 }]);
+      area('drop-' + v, ['circle', { cx, cy, r: 74, fill: '#ffe9a6', 'fill-opacity': .45, stroke: C.gold, 'stroke-width': 3.5 }]);
+    }
+    S.light = id => { if (id === S.lit) return; if (S.lit) S.zones[S.lit].style.display = 'none'; S.lit = id; if (id) S.zones[id].style.display = ''; };
+    S.aim = el('g', { opacity: 0 }, S.marks);
+    el('circle', { r: 17, fill: '#101820', opacity: .25 }, S.aim);
+    el('circle', { r: 12, fill: '#101820', opacity: .38 }, S.aim);
+    S.ring = el('circle', { fill: 'none', stroke: C.gold, 'stroke-width': 3, opacity: 0 }, S.marks);
+    const cast = (x, y, w, d, h) => {
+      const s = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [x + a * w / 2, y + b * d / 2]), e = s.map(p => [p[0] + SH[0] * h, p[1] + SH[1] * h]);
+      return el('path', { stroke: 'none', d: `M${[s[0], e[0], e[1], e[2], s[2], s[3]].join('L')}Z` }, still);
+    };
+    const round = (x, y, r, h) => el('line', { x1: x, y1: y, x2: x + SH[0] * h, y2: y + SH[1] * h, 'stroke-width': r * 2, 'stroke-linecap': 'round' }, still);
+
+    S.dark = el('rect', { x: -2000, y: -2000, width: 5000, height: 5000, fill: '#141d33', opacity: 0 }, S.night);
+    S.glow = el('g', { opacity: 0 }, S.night);
+    const list = S.list = [];
+    const put = p => { list.push(p); return p; };
+    S.hide = (p, on) => { p.hidden = on; const s = p.shade ?? p.shadow; if (s) s.style.display = on ? 'none' : ''; if (S.fresh) S.fresh(p); };
+    const glow = {};
+    for (const v of VID) glow[v] = el('g', {}, S.glow);
+    const holy = { bits: [] };
+    S.temple = f => {
+      const key = `${f.bloom}${f.statue}`, [x, y] = M.temple.c, worn = !f.bloom && !f.statue;
+      if (holy.key !== key) {
+        holy.key = key;
+        for (const p of [holy.body, holy.god, ...holy.bits]) if (p) S.drop(p);
+        const wall = worn ? '#cfc4a8' : '#f1e2be', step = worn ? ['#c3b795', '#cbc0a0'] : ['#d9c8a2', '#e6d6b0'], roof = worn ? '#a59468' : C.gold, flat = f.statue > 0;
+        holy.body = put(new Solid(S.pieces, x, y, [...box({ w: 21, d: 21, h: 3, c: step[0] }), ...box({ w: 16, d: 16, z: 3, h: 3, c: step[1] }), ...box({ w: 11, d: 11, z: 6, h: 14, c: wall }),
+          ...(f.bloom > 1 ? box({ w: 11.8, d: 11.8, z: 14.6, h: 2.6, c: '#e0708f', mix: .05 }).slice(0, 4) : []),
+          ...(flat ? box({ w: 14, d: 14, z: 20, h: 3, c: C.gold, mix: 0, rmix: 0 }) : box({ w: 14, d: 14, z: 20, h: 1.6, c: step[1], roof: 'point', r: 13, rc: roof, rmix: worn ? .3 : 0 })),
+          ...(f.bloom > 2 ? box({ w: 14.8, d: 14.8, z: 19.4, h: 1.8, c: '#f4b7c4', mix: .05 }).slice(0, 4) : [])]));
+        holy.body.shade = cast(x, y, 14, 14, flat ? 20 + 18 * f.statue : 25);
+        holy.god = null;
+        if (flat) { const g = holy.god = put(new Prop(S.pieces, x, y, ART.god(f.statue))); g.size = [0, .85, 1.45, 2.2][f.statue]; g.z = 23; g.bias = 12; }
+        const ring = worn ? 7 : [0, 5, 9, 14][f.bloom];
+        holy.bits = [...Array(ring)].map((_, i) => { const a = i / ring * Math.PI * 2 + .4, r = (i % 2 ? 15.5 : 18.5) + (f.bloom > 2 ? 1.5 : 0), p = put(new Prop(S.pieces, x + Math.cos(a) * r, y + Math.sin(a) * r, worn ? ART.weeds(i) : ART.flowers(i))); p.size = worn ? 1 : 1.05 + .12 * f.bloom; return p; });
+        if (S.ready) for (const p of [holy.body, holy.god, ...holy.bits]) if (p) S.fresh(p);
+      }
+      if (f.work > 0 && !holy.frame) { holy.frame = put(new Prop(S.pieces, x, y, ART.frame())); holy.frame.size = 1.7; holy.frame.bias = 13; if (S.ready) S.fresh(holy.frame); }
+      if (!f.work && holy.frame) { S.drop(holy.frame); holy.frame = null; }
+    };
+    S.stalls = {}; S.posts = [];
+    VID.forEach((v, i) => {
+      const g = CI.engine.GOODS[i], { c: [x, y], post: at } = M.stalls[g];
+      put(new Solid(S.pieces, x, y, [...box({ w: 11, d: 11, h: 5, c: '#c9a673' }), ...box({ w: 12.4, d: 12.4, z: 5, h: 1.2, c: C[v] })])); cast(x, y, 11, 11, 6);
+      const heap = put(new Heaps(S.pieces, x, y, [g], 1.25)); heap.z = 6; heap.bias = 1;
+      const post = new Post(S.signs, ...at, C[v]); S.posts.push(post); round(...at, 2, 8);
+      S.stalls[g] = { heap, post, n: 0, full: 0, rest: 0, put(n) { this.n = Math.max(this.rest, Math.min(this.full, n)); heap.set({ [g]: this.n }); } };
+    });
+    S.store = {}; S.frame = {}; S.pile = {}; S.fire = {}; S.loot = {};
+    for (const v of VID) {
+      S.store[v] = put(new Heaps(S.pieces, ...M.store(v), CI.engine.GOODS, 1.15)); round(...M.store(v), 8, 4);
+      S.pile[v] = put(new Heaps(S.pieces, ...M.pile(v), CI.engine.GOODS, 1.35, 9.4, true)); S.hide(S.pile[v], true);
+      S.fire[v] = put(new Fire(S.pieces, S.glow, ...M.fire(v))); S.hide(S.fire[v], true); S.fire[v].lamp.style.display = 'none';
+      S.frame[v] = put(new Prop(S.pieces, ...M.villages[v].lots[0], ART.frame())); S.frame[v].bias = 9; S.hide(S.frame[v], true);
+    }
+    const guard = v => M.works[v].c;
+    for (const [x, y, b, h] of M.mountains) { put(new Mountain(S.pieces, x, y, b, h)).guard = guard('mine'); round(x + 3, y - 3, b * .4, h * .35); }
+    M.trees.forEach(([x, y, n], i) => { const s = .92 + (i % 3) * .1; put(new Tree(S.pieces, x, y, s, n)).guard = guard('forest'); round(x, y, n > 1 ? 11 : 5, 13 * s); });
+    for (const [x, y, s] of M.leafy) { put(new Tree(S.pieces, x, y, s, 'leaf')); round(x, y, 5.5, 10 * s); }
+    const prop = (c, x, y, art) => { round(c[0] + x, c[1] + y, 3.5, 3); return put(new Prop(S.pieces, c[0] + x, c[1] + y, art)); };
+    const at = v => M.villages[v].ground.c;
+    for (const [x, y] of M.villages.forest.spots) { put(new Tree(S.pieces, x + 5, y - 3, 1, 'bush')); round(x + 5, y - 3, 3.5, 2); }
+    for (const [x, y] of M.villages.mine.spots.slice(0, 3)) prop([x, y], 6, -3, ART.rock());
+    for (const [x, y] of [[-3, 1], [6, -5], [-14, -13], [12, 13]]) prop(at('sea'), x, y, ART.duck());
+    prop(at('forest'), 11, -15, ART.deer()); prop(at('forest'), -10, 17, ART.deer());
+    for (const [x, y] of [[-11, -12], [11, 15], [1, 3]]) prop(at('mine'), x, y, ART.hare());
+    S.rack = prop(M.shore(M.rack, 11), 0, 0, ART.rack());
+    for (const [x, y, art] of [[-6, 9, ART.logs()], [11, -7, ART.logs()], [-12, -9, ART.stump()], [3, -16, ART.stump()], [14, 9, ART.stump()]]) prop(M.works.forest.c, x, y, art);
+    {
+      const [x, y] = M.works.mine.c, b = { w: 15, d: 15, h: 10 };
+      const shell = box({ ...b, c: '#8f897d', roof: 'gable', r: 6, rc: '#6d5a48' });
+      put(new Solid(S.pieces, x - 8, y - 8, [...shell, ...planks(shell), { p: [[7.55, -4, 0], [7.55, 4, 0], [7.55, 4, 8], [7.55, -4, 8]], c: '#2f2a28', n: [1, 0, 0], pane: true, dark: true }, { p: [[-4, 7.55, 0], [4, 7.55, 0], [4, 7.55, 8], [-4, 7.55, 8]], c: '#2f2a28', n: [0, 1, 0], pane: true, dark: true }]));
+      cast(x - 8, y - 8, 15, 15, 11);
+      prop([x, y], 13, 3, ART.rock()); prop([x, y], 2, 14, ART.rock());
+    }
+
+    S.dolls = []; S.boats = []; S.carts = {};
+    S.drop = p => { list.splice(list.indexOf(p), 1); p.el.remove(); p.lamp?.remove(); (p.shade ?? p.shadow)?.remove(); };
+    S.addDoll = (id, x, y, color) => { const a = Object.assign(put(new Doll(S.pieces, shadows, x, y, color)), { id }); S.dolls.push(a); S.fresh(a); return a; };
+    S.dropDoll = a => { S.dolls.splice(S.dolls.indexOf(a), 1); S.drop(a); };
+    S.addBoat = () => {
+      const i = S.boats.length, at = M.berths[i % M.berths.length], b = put(new Boat(S.pieces, shadows, ...M.shore(at, 7)));
+      S.boats.push(Object.assign(b, { id: i, yaw: Math.PI / 4, anchor: M.anchors[i % M.anchors.length], slot: M.shore(at, 1), slotAt: at, beached: true, hauled: true }));
+      if (S.fresh) S.fresh(b);
+      return b;
+    };
+    S.cart = (v, i) => S.carts[v + i] ??= (() => { const c = put(new Cart(S.pieces, shadows, ...M.cartStop(v, i), C[v])); c.stop = M.cartStop(v, i); S.park(c); return c; })();
+    S.unpack = (v, good, x, y) => { S.loot[v] && S.drop(S.loot[v]); const p = S.loot[v] = put(new Heaps(S.pieces, x, y, [good], 2, 9.6, true)); p.shade = round(x, y, 6, 6); p.good = good; S.fresh(p); return p; };
+    S.repack = v => { if (S.loot[v]) S.drop(S.loot[v]); S.loot[v] = null; };
+    S.park = c => { const r = Math.hypot(...c.stop); c.yaw = Math.atan2(c.stop[1], c.stop[0]); c.x = c.stop[0] * (1 - PULL / r); c.y = c.stop[1] * (1 - PULL / r); c.reach = PULL; S.fresh(c); };
+
+    const homes = {}, tents = {};
+    const amount = n => n < 1 ? 0 : n < 6 ? 1 : n < 12 ? 2 : n < 20 ? 3 : n < 32 ? 4 : 5;
+    const load = S.loadLevel = n => n < .5 ? 0 : n < 4 ? 1 : n < 8 ? 2 : 3;
+    const stack = n => n < .5 ? 0 : n < 5 ? 1 : n < 12 ? 2 : n < 24 ? 3 : 4;
+    S.show = world => {
+      S.temple(world.faith);
+      for (const v of VID) {
+        const cold = world.weather.some(s => s.kind === 'winter' && s.corner === v);
+        if (cold !== !!S.fire[v].lit) S.chill(v, cold);
+        const a = world.villages[v], n = a.people.length, lived = Math.ceil(n / CI.params.bedsPerHouse), dull = a.unpaid >= CI.params.fadeDays;
+        a.houses.forEach((h, i) => {
+          const key = `${h.level}${i >= lived ? 'empty' : dull && h.level > 1 ? 'faded' : 'fine'}${cold ? '*' : ''}`, old = homes[v + i];
+          if (old?.key === key) return;
+          if (old) S.drop(old);
+          const [x, y] = M.villages[v].lots[i], { faces, height } = house(v, h.level, key.slice(1).replace('*', ''), x, y, cold);
+          const p = homes[v + i] = put(new Solid(S.pieces, x, y, faces, i < lived ? glow[v] : null));
+          p.shade = cast(x, y, 17, 15, height); p.key = key;
+          if (S.ready) S.fresh(p);
+        });
+        const lights = Math.ceil(Math.min(lived, a.houses.length) * a.today.heat - .15);
+        a.houses.forEach((_, i) => { const p = homes[v + i], dark = i >= lights; if (p.lamp && p.dark !== dark) { p.dark = dark; p.lamp.style.display = dark || p.off ? 'none' : ''; } });
+        const own = g => a.stock[g] - a.gift[g];
+        S.store[v].set({ fish: Math.max(0, Math.min(5, Math.ceil(own('fish') / n * 1.34 - .2))), wood: amount(own('wood')), ore: amount(own('ore')) });
+        S.gifts(v, a);
+        const f = S.frame[v], j = a.project && a.project.wood + a.project.ore < a.project.cost - .5 ? a.project : null;
+        if (j) { [f.x, f.y] = M.villages[v].lots[j.house]; f.bias = j.kind === 'new' ? 0 : 11; }
+        if (f.hidden !== !j || j) S.hide(f, !j);
+      }
+      for (const g in S.stalls) { const s = S.stalls[g]; s.full = stack(world.offer[g]); s.rest = stack(world.offer[g] - world.sold[g]);
+        const lack = VID.reduce((t, v) => t + world.villages[v].today.short[g], 0);
+        if (s.full && lack < world.sold[g] * .4 + .5) s.rest = Math.max(1, s.rest);
+        s.put(s.n); }
+      while (S.boats.length < world.boats.length) S.addBoat();
+      if (!world.weather.some(s => s.kind === 'storm') && world.boats.some(b => b.reach < CI.params.breakReach)) S.timid.style.opacity = 1;
+      const fish = world.boats.some(b => b.sailed) ? Math.min(4, Math.round(world.villages.sea.stock.fish / world.villages.sea.people.length * 1.2)) : 0;
+      S.rack.parts.slice(1).forEach((e, i) => { e.style.display = i < fish ? '' : 'none'; });
+    };
+    S.gifts = (v, a) => {
+      const n = a.people.length, l = S.loot[v], got = l ? l.done / l.total : 1, m = {};
+      for (const g of CI.engine.GOODS) { const all = a.gift[g] < .5 ? 0 : Math.min(9, Math.ceil(a.gift[g] / n / (g === 'fish' ? 2 : 1))); m[g] = l?.good === g ? Math.max(l.before[g] ?? 0, Math.round(all * got)) : all; }
+      S.pile[v].now = m; S.pile[v].set(m);
+      const none = !Object.values(m).some(Boolean); if (S.pile[v].hidden !== none) S.hide(S.pile[v], none);
+    };
+    S.blooms = {};
+    S.flower = (v, k) => {
+      const all = S.blooms[v] ??= M.blooms(v).map(([x, y], i) => put(new Prop(S.pieces, x, y, ART.bunch(i))));
+      for (const p of all) { p.size = Math.max(.01, k); if (p.hidden !== !k) S.hide(p, !k); else S.fresh(p); }
+    };
+    S.chill = (v, on) => {
+      S.fire[v].lit = on; S.hide(S.fire[v], !on); S.fire[v].lamp.style.display = on ? '' : 'none';
+      for (const p of list) if (p.snow && M.corner(p.x, p.y) === v) { p.snow(on); if (!p.off) p.turn(); }
+    };
+    S.tents = (v, people) => {
+      const want = Math.min(M.villages[v].tents.length, Math.ceil(people / 2)), have = tents[v] ??= [];
+      for (let i = have.length; i < want; i++) {
+        const [x, y] = M.villages[v].tents[i];
+        have.push(put(new Solid(S.pieces, x, y, [...box({ w: 12, d: 11, h: .6, roof: 'gable', r: 10, c: '#d9c49a', rc: '#f0e2c0' }), { p: [[-6.05, -2.4, .5], [-6.05, 2.4, .5], [-6.05, 0, 7.5]], c: '#7a5638', n: [-1, 0, 0], pane: true, dark: true }])));
+        have[i].shade = cast(x, y, 12, 9, 6); have[i].hidden = true;
+      }
+      have.forEach((t, i) => { if (t.hidden !== i >= want) S.hide(t, i >= want); });
+    };
+    S.waves = [];
+    for (let d = 239, row = 0; d < 351; d += 15, row++) for (let q = -92; q <= 92; q += 23) {
+      const qq = q + (row % 2 ? 11.5 : 0), x = (d + qq) * Math.SQRT1_2 * k, y = (d - qq) * Math.SQRT1_2 * k;
+      if (M.isSea(x - 9, y - 9) && x < H - 8 && y < H - 8) S.waves.push(Object.assign(put(new Wave(S.pieces, x, y, 10 + (S.waves.length % 3) * 1.8)), { ph: d * .12 + qq * .04 }));
+    }
+
+    S.rain = el('g', { stroke: '#dbe8ee', 'stroke-width': 1.1, 'stroke-linecap': 'round', opacity: 0 }, S.weather);
+    S.drops = [];
+    for (let i = 0; i < 22; i++) {
+      const [a, b] = M.at(146 + (i * 37) % 66 * 1.5, 146 + (i * 53) % 66 * 1.5);
+      if (M.isSea(a, b)) S.drops.push({ x: a, y: b, ph: (i * .618) % 1, e: el('line', { x2: -1.6, y2: 9 }, S.rain) });
+    }
+    S.clouds = el('g', {}, S.weather);
+    S.cloud = [[62, 62, 160, 16], [44, 74, 155, 13], [76, 46, 155, 14], [80, 78, 156, 12], [54, 54, 163, 11], [70, 66, 170, 12], [32, 88, 152, 9], [92, 32, 152, 9]].map(([cx, cy, z, cr], i) => {
+      const [x, y] = M.at(194 + (cx - 62) * 1.45, 194 + (cy - 62) * 1.45), r = cr * 1.35;
+      const p = new Piece(S.clouds, x, y); p.z = z + 34; p.r = r;
+      p.in = el('g', { transform: 'scale(0)' }, p.el);
+      el('circle', { r, fill: ['#56616f', '#4b5563', '#626d7b'][i % 3] }, p.in);
+      p.hl = el('circle', { r: r * .5, fill: '#8d98a5', opacity: .55 }, p.in);
+      return p;
+    });
+    S.flakes = {}; S.suns = {}; S.sky = el('g', {}, S.weather);
+    S.snowfall = v => S.flakes[v] ??= (() => {
+      const g = el('g', { fill: '#ffffff' }, S.weather), [cx, cy] = M.villages[v].c, sky = el('g', {}, S.sky);
+      const bits = [...Array(24)].map((_, i) => ({ x: cx + ((i * 37) % 24 / 23 - .5) * 190, y: cy + ((i * 53) % 24 / 23 - .5) * 190, ph: (i * .618) % 1, e: el('circle', { r: 1.5 + (i % 3) * .5 }, g) })).filter(b => Math.abs(b.x) < H && Math.abs(b.y) < H);
+      const cloud = [[0, 0, 162, 25], [-22, 16, 154, 20], [21, -17, 156, 21], [30, -2, 150, 16], [-30, -4, 150, 15], [6, 22, 152, 18]].map(([a, b, z, r]) => { const p = new Piece(sky, cx + a, cy + b); p.z = z + 24; p.in = el('g', { transform: 'scale(0)' }, p.el); el('circle', { r, fill: '#c3cdd3' }, p.in); el('circle', { r: r * .55, cx: -r * .2, cy: -r * .34, fill: '#e9eff1' }, p.in); p.place(); return p; });
+      return { g, bits, cloud };
+    })();
+    S.sunrise = v => S.suns[v] ??= (() => {
+      const p = new Piece(S.sky, ...M.villages[v].c); p.z = 172; p.in = el('g', { transform: 'scale(0)' }, p.el);
+      p.rays = el('path', { d: [...Array(12)].map((_, i) => { const a = i * Math.PI / 6, r = i % 2 ? 30 : 36; return `M${f1(Math.cos(a) * 23)} ${f1(Math.sin(a) * 23)}L${f1(Math.cos(a) * r)} ${f1(Math.sin(a) * r)}`; }).join(''), stroke: C.gold, 'stroke-width': 5, 'stroke-linecap': 'round' }, p.in);
+      el('circle', { r: 18, fill: C.gold }, p.in); el('circle', { r: 12, cx: -3, cy: -3, fill: '#f3c65c' }, p.in); p.place(); return p;
+    })();
+    S.beam = el('g', {}, S.falling);
+    el('path', { d: 'M-34 -900L-13 0Q0 7 13 0L34 -900Z', fill: '#ffe08a', opacity: 0 }, S.beam); el('path', { d: 'M-14 -900L-5.5 0Q0 3 5.5 0L14 -900Z', fill: '#fff6d8', opacity: 0 }, S.beam);
+    S.splash = [...Array(12)].map(() => el('circle', { r: 0, fill: '#eef5f3' }, S.falling));
+
+    S.block = el('g', {}, S.falling); S.block.style.display = 'none';
+    S.shape = kind => { if (kind !== S.shaped) S.block.innerHTML = blockArt(1.33, S.shaped = kind); };
+
+    S.setGlow = o => {
+      set(S.glow, 'opacity', o.toFixed(2));
+      if (V.glowing !== o > 0) { V.glowing = o > 0; S.glow.style.display = o > 0 ? '' : 'none'; if (V.glowing) S.freshen(); }
+    };
+    S.glow.style.display = 'none';
+    S.freshen = () => { for (const p of list) if (p.stale && !p.off) p.turn(); };
+
+    S.resize = (w, h) => {
+      V.resize(w, h);
+      svg.setAttribute('viewBox', `0 0 ${f1(V.W)} ${f1(V.H)}`);
+      let d = '';
+      for (let y = V.CY % 74 - 74 * Math.ceil(V.H / 74); y < V.H * 2; y += 74) d += `M${f1(-V.W * 2)} ${f1(y)}Q${f1(-V.W)} ${f1(y + 3)} 0 ${f1(y)}T${f1(V.W)} ${f1(y)}T${f1(V.W * 3)} ${f1(y)}`;
+      S.planks.setAttribute('d', d);
+      S.ready = true;
+      S.turn();
+    };
+    const fresh = S.fresh = (p, m = 110) => {
+      const off = !!p.hidden || !V.sees(p, m);
+      if (off !== p.off) { p.off = off; p.el.style.display = off ? 'none' : ''; if (p.lamp) p.lamp.style.display = off || p.dark || p.lit === false ? 'none' : ''; }
+      if (off) p.d = V.depth(p.x, p.y) + p.bias; else p.turn();
+      return !off;
+    };
+    S.catchUp = () => {
+      for (const p of list) if (p.off) fresh(p);
+      const size = Math.round(Math.max(1, Math.min(2, .8 / V.z)) * 20) / 20;
+      for (const p of S.posts) if (p.off || p.size !== size) { p.size = size; fresh(p); }
+    };
+    S.turn = () => {
+      const m = V.groundMatrix();
+      S.ground.setAttribute('transform', m); S.marks.setAttribute('transform', m);
+      S.baseShadow.setAttribute('transform', V.groundMatrix(-Z));
+      for (const s of S.sides) {
+        const on = s.n[0] * V.N + s.n[1] * V.C > .01;
+        s.g.style.display = on ? '' : 'none';
+        if (!on) continue;
+        const A = V.project(...s.A), B = V.project(...s.B);
+        s.g.setAttribute('transform', `matrix(${(B[0] - A[0]) / SIDE} ${(B[1] - A[1]) / SIDE} 0 ${.866 * V.K} ${A[0]} ${A[1]})`);
+      }
+      for (const p of list) fresh(p);
+      for (const p of S.posts) fresh(p);
+      for (const v in S.flakes) for (const p of S.flakes[v].cloud) p.place();
+      for (const v in S.suns) S.suns[v].place();
+      for (const p of S.cloud) { p.place(); p.hl.setAttribute('cx', f1((-.55 * V.C - .5 * V.N) * p.r * .5)); p.hl.setAttribute('cy', f1(-p.r * .38)); }
+      S.sort();
+    };
+    S.sort = () => {
+      list.sort((a, b) => a.d - b.d);
+      let next = null;
+      for (let i = list.length - 1; i >= 0; i--) {
+        const e = list[i].el;
+        if (e.nextSibling !== next) S.pieces.insertBefore(e, next);
+        next = e;
+      }
+    };
+    let tier = 'far', off = null, veil = 1;
+    S.setVeil = v => { if (v !== veil) { veil = v; S.lod(); } };
+    S.lod = () => {
+      const e = V.z * Math.max(1, V.px), up = tier === 'far' ? [1.3, 2.7] : tier === 'mid' ? [1.2, 2.7] : [1.2, 2.5];
+      const now = e < up[0] ? 'far' : e < up[1] ? 'mid' : 'near';
+      if (now !== tier || !root.classList.length) { tier = V.tier = now; root.setAttribute('class', `z-${now}${V.light ? ' light' : ''}`); S.freshen(); }
+      const o = (veil * Math.max(0, Math.min(1, (2.6 - V.z) / .8))).toFixed(2);
+      set(S.sky, 'opacity', Math.max(0, Math.min(1, (2.2 - V.z) / .7)).toFixed(2));
+      if (o !== off) { off = o; S.clouds.setAttribute('opacity', o); S.clouds.style.display = +o ? '' : 'none'; }
+    };
+    S.detail = (on, light = false) => { V.turning = !on; V.light = !on && light; if (on) S.freshen(); for (const g of S.grain) g.style.display = on ? '' : 'none'; S.pieces.classList.toggle('turning', !on); root.classList.toggle('light', V.light); S.planks.style.display = on ? '' : 'none'; };
+    return S;
+  }
+  CI.world = { create };
+})();
+</script>
+<script>
+(() => {
+  const V = CI.view, M = CI.map, P = CI.params, { f1, set, show, PULL } = CI.pieces, HOME = M.villages, HALF = M.HALF, OUT = M.offshore;
+  const HOLD = 9;
+  const SCRIPT = { sailHome: 9, crack: 6.5, limp: 4.9, run: 13.5 };
+  const RING = HALF * .95;
+
+  CI.createDirector = (S, calmMotion) => {
+    const D = { rate: 1, dt: 0, clock: 0, storm: 0, target: 0, phase: 'calm', cue: {}, cause: null, jolt: 9, splashAt: 9, ringAt: 99, block: null, hit: OUT, glow: 0, beamAt: 9, splashOf: '', sky: .3, night: 0, cold: {}, warm: {} };
+    const rnd = (a, b) => a + Math.random() * (b - a);
+    const angle = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]);
+    const near = (a, b, r = .01) => (a = ((b - a + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI, Math.abs(a) < r ? 0 : a);
+
+    const hurry = () => fast() ? 2.4 : D.rate > 1 ? 1.5 : 1;
+    function* wait(s) { for (let t = 0; t < s; t += D.dt) yield; }
+    function* until(f) { while (!f()) yield; }
+    const look = (a, to) => { a.want = angle([a.x, a.y], to); };
+    function* walk(a, [x, y], speed) {
+      a.lookUp = 0;
+      while (true) {
+        const dx = x - a.x, dy = y - a.y, m = Math.hypot(dx, dy), s = speed * D.dt * hurry();
+        a.want = Math.atan2(dy, dx); a.stride = speed;
+        if (m <= s) { a.x = x; a.y = y; a.stride = 0; return; }
+        a.x += dx / m * s; a.y += dy / m * s; yield;
+      }
+    }
+    function* path(a, ps, speed) { for (const p of ps) yield* walk(a, p, typeof speed === 'function' ? speed() : speed); }
+    function* sail(b, [x, y], speed, turn = 1.8) {
+      b.speed = speed;
+      while (true) {
+        const dx = x - b.x, dy = y - b.y, m = Math.hypot(dx, dy), s = speed * D.dt * hurry();
+        if (m <= s) { b.x = x; b.y = y; return; }
+        b.yaw += Math.max(-turn * D.dt, Math.min(turn * D.dt, near(b.yaw, Math.atan2(dy, dx))));
+        b.x += dx / m * s; b.y += dy / m * s; yield;
+      }
+    }
+    function* startle(a) {
+      yield* until(() => D.ringAt * RING > Math.hypot(a.x - D.hit[0], a.y - D.hit[1]));
+      a.stride = 0; a.jump = 0;
+      look(a, D.hit);
+      yield* wait(.7);
+    }
+    function* gaze(a, delay, hold = HOLD) { yield* wait(delay); a.lookUp = 1; yield* wait(hold); }
+
+    const FOOD = { sea: 'duck', forest: 'berry', mine: 'hare' }, PACK = { forest: 'log', mine: 'ore' };
+    const vil = a => D.world.villages[a.village], near2 = (a, p, r) => Math.hypot(a.x - p[0], a.y - p[1]) < r;
+    const plaza = a => HOME[a.village].near([a.job === 'craft' ? 9 : 0, (1 - a.n % 3) * 7]);
+    const along = (a, stops) => {
+      const { c } = HOME[a.village], far = ([x, y]) => (x - c[0]) * Math.sign(c[0]) + (y - c[1]) * Math.sign(c[1]), from = far([a.x, a.y]), to = far(stops.at(-1));
+      return stops.filter((p, i) => i === stops.length - 1 || (far(p) - from) * Math.sign(to - from) > 3);
+    };
+    function* unload(a) { yield* wait(.5); a.nod = 0; yield* wait(.3); a.load = 0; }
+    function* live(a, begin = 0) {
+      a.busy = false; a.lookUp = 0;
+      if (a.boat && (a.job !== 'craft' || a.ship !== a.boat) || a.hitched && a.job !== 'cart') release(a);
+      if (a.way) yield* journey(a);
+      if (a.job === 'gather') yield* gather(a, begin);
+      else if (a.job === 'cart') yield* drive(a);
+      else if (a.job === 'craft') yield* a.village === 'sea' ? crew(a) : craft(a);
+      else yield* lodge(a);
+    }
+    function* gather(a, begin = 0) {
+      const { spots, gate } = HOME[a.village];
+      for (let i = a.n, first = begin; ; i++, first = 0) {
+        if (!near2(a, spots[0], 45)) yield* path(a, along(a, [gate, spots[i % 4]]).slice(0, -1), rnd(5.4, 6.2));
+        for (let q = first; q < 2; q++) {
+          const [x, y] = spots[(i + q * 2) % spots.length];
+          yield* walk(a, [x + rnd(-2, 2), y + rnd(-2, 2)], rnd(5.2, 6));
+          look(a, [x + 5, y - 3]);
+          for (let j = 0; j < 3; j++) { yield* wait(rnd(.8, 1.5)); a.nod = 0; }
+        }
+        a.load = FOOD[a.village];
+        yield* path(a, [gate, plaza(a)], 5.4);
+        yield* unload(a);
+        yield* pause(a);
+      }
+    }
+    const wintry = v => D.world.weather.some(s => s.kind === 'winter' && s.corner === v), sunny = v => D.world.weather.some(s => s.kind === 'warm' && s.corner === v);
+    const hearth = (a, i = a.n) => { const [x, y] = M.fire(a.village), q = i * 2.4 + 1, r = 11 + Math.floor(i / 6) * 5; return [x + Math.cos(q) * r, y + Math.sin(q) * r]; };
+    function* warmUp(a, s) { yield* walk(a, hearth(a), 9); look(a, M.fire(a.village)); for (let t = 0; t < s; t += .9) { yield* wait(.9); a.nod = 0; } }
+    function* pause(a) {
+      const f = D.world.faith;
+      if (wintry(a.village)) return yield* warmUp(a, rnd(3, 6));
+      if (f.bloom && !fast() && Math.random() < f.bloom * .11) return yield* worship(a);
+      yield* wait(rnd(1, 2.4));
+    }
+    function* worship(a) {
+      const { c } = HOME[a.village], [tx, ty] = M.temple.c, r = Math.hypot(...c), q = angle([tx, ty], c) + (a.n % 5 - 2) * .22, at = [tx + Math.cos(q) * 25, ty + Math.sin(q) * 25];
+      a.load = 'flower';
+      yield* path(a, [HOME[a.village].near([-30, 3]), at], 9);
+      look(a, [tx, ty]); a.nod = 0; yield* wait(.5); a.load = 0; yield* wait(.6);
+      a.lookUp = 1; yield* wait(2.6); a.lookUp = 0;
+      yield* path(a, [HOME[a.village].near([-30, -3])], 8);
+    }
+    const waiting = a => { const n = D.count[a.village].craft; return a.seat >= n - Math.round(vil(a).today.lazy * n + .2); };
+    function* expect(a) {
+      const [x, y] = M.pile(a.village), at = [x + 9 + a.n % 3 * 5, y - 8 + a.n % 4 * 4];
+      if (!near2(a, at, 4)) yield* path(a, along(a, [HOME[a.village].c, at]), 5);
+      look(a, [0, 0]); yield* wait(rnd(1.5, 3.5));
+      a.lookUp = 1; yield* wait(rnd(3, 5)); a.lookUp = 0;
+    }
+    function* craft(a) {
+      const v = HOME[a.village], w = M.works[a.village], seats = M.benches[a.village];
+      for (let i = a.n; ; i++) {
+        while (waiting(a)) yield* expect(a);
+        while (vil(a).today.idle > .6) { if (!near2(a, plaza(a), 3)) yield* path(a, along(a, [v.c, plaza(a)]), 5); look(a, [0, 0]); yield* wait(rnd(3, 5)); a.nod = 0; }
+        const [x, y] = seats[i % seats.length];
+        yield* path(a, along(a, [v.c, w.c]).slice(0, -1).concat([[w.c[0] + x, w.c[1] + y]]), rnd(5.4, 6.2));
+        look(a, [a.x + 4, a.y - 4]);
+        for (let j = 0; j < 9; j++) { yield* wait(rnd(.7, 1.1)); a.nod = 0; }
+        a.load = PACK[a.village];
+        yield* path(a, along(a, [w.c, v.near([20, 0]), plaza(a)]), 4.8);
+        yield* unload(a);
+        yield* pause(a);
+      }
+    }
+    const cargoOf = (goods, carts) => goods.map(([good, n]) => ({ good, level: S.loadLevel(n / carts) })).filter(g => g.level).sort((p, q) => q.level - p.level).slice(0, 2);
+    function* drive(a) {
+      const c = a.cart = S.cart(a.village, a.seat), at = M.cartMarket(a.village, a.seat), carts = () => Math.max(1, D.count[a.village].cart);
+      if (!a.hitched) {
+        a.trip = 'home';
+        yield* path(a, along(a, [HOME[a.village].c, c.stop]), 6);
+        a.hitched = true;
+      }
+      const lane = b => M.cartLane(a.village, b);
+      while (true) {
+        if (a.trip === 'home') {
+          yield* path(a, [c.stop], 5.6);
+          c.fill([]); a.nod = 0; yield* wait(rnd(2, 4));
+          c.fill(cargoOf([[CI.engine.OWN[a.village], vil(a).today.carried]], carts())); a.nod = 0;
+          yield* wait(1.5); a.trip = 'out';
+        }
+        if (a.trip === 'out') {
+          yield* swing(a, at, 1);
+          yield* path(a, near2(a, at, 50) ? [at] : [lane(5), at], 6);
+          a.trip = 'market';
+        }
+        if (a.trip === 'market') {
+          yield* trade(a, c, at, carts);
+          a.trip = 'back';
+        }
+        yield* swing(a, c.stop, -1);
+        yield* path(a, near2(a, c.stop, 50) ? [] : [lane(-5)], 6);
+        a.trip = 'home';
+      }
+    }
+    const GOODPACK = { fish: 'fish', wood: 'log', ore: 'ore' };
+    function* trade(a, c, at, carts) {
+      const own = CI.engine.OWN[a.village], buy = () => Object.entries(vil(a).today.bought), cargo = () => cargoOf(buy(), carts());
+      if (fast()) { yield* wait(1); S.stalls[own].put(9); c.fill(cargo()); yield* wait(1); return; }
+      if (!a.apart) {
+        yield* wait(.5);
+        if (c.cargo.length) { a.load = GOODPACK[own]; a.apart = true; c.fill([]); yield* toStall(a, own, c); a.nod = 0; yield* wait(.4); a.load = 0; S.stalls[own].put(9); yield* wait(.5); }
+        a.apart = true;
+        const got = [];
+        for (const g of CI.engine.GOODS) {
+          if (g === own) continue;
+          const t = vil(a).today, some = S.loadLevel(t.bought[g] / carts()) > 0;
+          if (!some && t.short[g] < .5) continue;
+          yield* toStall(a, g, c);
+          if (some) { a.nod = 0; yield* wait(.5); S.stalls[g].put(S.stalls[g].n - 1); a.load = GOODPACK[g]; }
+          else { for (let i = 0; i < 3; i++) { look(a, M.stalls[g].c); yield* wait(rnd(1.2, 1.8)); a.nod = 0; } a.waited = true; }
+          yield* round(a, handle(c), 9);
+          if (some) { yield* wait(.3); a.load = 0; got.push(g); c.fill(cargo().filter(x => got.includes(x.good))); }
+        }
+      }
+      a.load = 0;
+      yield* round(a, handle(c), 9);
+      a.apart = false; c.fill(cargo());
+      yield* wait(.6);
+    }
+    const handle = c => [c.x + Math.cos(c.yaw) * PULL, c.y + Math.sin(c.yaw) * PULL];
+    function* toStall(a, g, c) {
+      const [x, y] = M.stalls[g].c, q = angle([x, y], [c.x, c.y]) + (a.seat - 1) * .7 + (a.village === 'mine' ? .5 : a.village === 'sea' ? -.5 : 0);
+      yield* round(a, [x + Math.cos(q) * 14, y + Math.sin(q) * 14], 9);
+      look(a, [x, y]);
+    }
+    function* round(a, to, speed) {
+      const [tx, ty] = M.temple.c, dx = to[0] - a.x, dy = to[1] - a.y, m = Math.hypot(dx, dy) || 1, u = ((tx - a.x) * dx + (ty - a.y) * dy) / m, off = ((tx - a.x) * dy - (ty - a.y) * dx) / m;
+      const s = off > 0 ? -1 : 1, clear = M.temple.r + 7;
+      if (u > 0 && u < m && Math.abs(off) < M.temple.r + 3) yield* walk(a, [tx + dy / m * clear * s, ty - dx / m * clear * s], speed);
+      yield* walk(a, to, speed);
+    }
+    function* swing(a, to, lean) {
+      const c = a.cart, ex = a.x - c.x, ey = a.y - c.y;
+      if (ex * (to[0] - c.x) + ey * (to[1] - c.y) > 0) return;
+      const v = HOME[a.village], o = v.near([0, 0]), n = v.near([0, 1]).map((q, i) => (q - o[i]) * lean * 11);
+      yield* path(a, [.7, 1.4, 1.9, 2.5, Math.PI].map(q => [c.x + ex * Math.cos(q) + n[0] * Math.sin(q), c.y + ey * Math.cos(q) + n[1] * Math.sin(q)]), 7);
+    }
+    function* lodge(a) {
+      const v = HOME[a.village];
+      for (let i = a.id; ; i++) {
+        const [x, y] = v.near([[-52, 9], [-46, 3], [-60, 6], [-50, 30]][i % 4]);
+        if (!near2(a, [x, y], 60)) yield* path(a, along(a, [v.c, v.gate, [x, y]]), 6);
+        yield* walk(a, [x + rnd(-2, 2), y + rnd(-2, 2)], 3.4);
+        look(a, v.c); yield* wait(rnd(3, 6)); a.nod = 0; yield* wait(rnd(1, 3));
+      }
+    }
+
+    const fast = () => D.rate > P.daySeconds, brisk = () => D.rate > 1;
+    function* journey(a) {
+      if (a.lag) { yield* wait(a.lag); a.lag = 0; }
+      while (a.leg < a.way.length) {
+        yield* walk(a, a.way[a.leg], a.pace);
+        if (++a.leg === M.road.length - 1 && a.village === 'sea' && !a.leaving) D.tell?.('有個外地人沿著路走向海村', 'came');
+      }
+      a.way = null;
+      if (a.leaving) { D.gone.push(a); while (true) yield; }
+      a.load = 0; yield* wait(.6); a.nod = 0;
+      D.camp(a.village);
+      for (const o of S.dolls) if (o.village === a.village && o !== a && !o.boat && !o.busy) { o.jump = 0; if (!o.stride) look(o, [a.x, a.y]); }
+      yield* wait(1.6);
+    }
+    const gateOf = v => HOME[v].near([-52, 9]);
+    function arrive(a) {
+      const way = [...M.road, ...M.round[a.village], gateOf(a.village)];
+      if (fast()) { [a.x, a.y] = way.at(-1); return; }
+      a.way = way; a.leg = brisk() ? 5 : 1; [a.x, a.y] = way[a.leg - 1];
+      a.pace = brisk() ? 15 : 7.5; a.load = 'bundle';
+      a.lag = { sea: 0, forest: 3, mine: 6 }[a.village] * (brisk() ? 1 : 2);
+    }
+    function depart(a, to) {
+      const back = M.round[a.village].slice().reverse(), gate = HOME[a.village].gate;
+      a.load = 'bundle'; a.leg = 0; a.pace = brisk() ? 13 : 6.5;
+      a.way = [...along(a, [HOME[a.village].c, gate]), ...(to ? [back[0], ...(M.round[to].slice(-1)), gateOf(to)] : [...back, ...M.road.slice().reverse()])];
+    }
+
+    const state = b => D.world.boats[b.id];
+    const reachPoint = (b, i) => {
+      return M.fishing(b.slotAt, b.anchor[i % 2], state(b).reach);
+    };
+    const side = (b, inland = 16) => M.shore(b.slotAt, inland), beachWay = (a, b, inland) => near2(a, side(b), 40) ? [side(b, inland)] : along(a, [HOME.sea.gate, HOME.sea.c, side(b, inland)]);
+    function* crew(a) {
+      const b = a.ship;
+      if (a.mate) {
+        if (!a.boat) {
+          yield* path(a, beachWay(a, b, 13), 6);
+          while (!b.boarding) { b.call = true; look(a, [b.x, b.y]); yield; }
+          a.boat = b; b.call = false;
+        }
+        while (true) yield;
+      }
+      if (!a.boat) {
+        yield* path(a, beachWay(a, b, 15), 7);
+        look(a, [b.x, b.y]);
+        if (!D.target && !fast()) { yield* gaze(a, .6, state(b).reach > P.cautiousReach ? 3 : 1.5); a.lookUp = 0; }
+        while (!state(b).out) { look(a, D.target ? OUT : [b.x, b.y]); yield* wait(rnd(.4, .8)); a.nod = 0; }
+        yield* shove(a, b);
+      }
+      b.beached = b.hauled = false;
+      for (let i = 1; ; i++) {
+        for (let t = rnd(3, 6); t > 0 && !b.call; t -= D.dt) yield;
+        a.nod = 0; yield* wait(rnd(1.5, 3));
+        if (b.call || !state(b).out || i % 5 === 0 && state(b).reach < P.breakReach) yield* land(a, b);
+        yield* sail(b, reachPoint(b, i), 3, .7);
+      }
+    }
+    function* shove(a, b) {
+      yield* walk(a, [b.x, b.y], 6);
+      a.boat = b; b.boarding = true; yield* wait(b.call ? 1.2 : .1); b.boarding = false;
+      b.beached = b.hauled = false; b.yaw = Math.PI / 4;
+      yield* sail(b, reachPoint(b, 0), 6.5, .8);
+    }
+    function* land(a, b) {
+      yield* sail(b, b.slot, 5.5, 1.2);
+      b.beached = true; a.boat = null; a.load = 'fish';
+      yield* path(a, [side(b, 14), plaza(a)], 5);
+      yield* unload(a);
+      yield* wait(rnd(1, 2.4));
+      yield* path(a, [side(b, 14)], 5.2);
+      while (!state(b).out) { look(a, [b.x, b.y]); yield* wait(rnd(1, 2)); a.nod = 0; }
+      yield* shove(a, b);
+    }
+
+    const FIRST = [[-20, 8], [20, 8], [-30, 11], [0, 19]], REST = [-10, 10, -25, 25, -17, 17, -4, 4, -34, 34];
+    const vilHeat = v => .35 + .75 * D.world.villages[v].today.heat;
+    const standing = a => a.n < 4 ? M.shore(D.last.slotAt + FIRST[a.n][0], FIRST[a.n][1]) : M.shore(D.last.slotAt + REST[(a.n - 4) % 10], 24 + Math.floor((a.n - 4) / 10) * 6);
+    function* upWithHim(a, from, to) {
+      yield* until(() => D.cue.up);
+      yield* gaze(a, rnd(from, to));
+      a.lookUp = 0;
+    }
+    function* toShore(a) {
+      yield* path(a, near2(a, standing(a), 45) ? [standing(a)] : along(a, [HOME.sea.gate, HOME.sea.c, standing(a)]), SCRIPT.run - 1.5);
+      while (!D.cue.landed && !D.cue.up) { look(a, [D.last.x, D.last.y]); yield; }
+      yield* wait(rnd(.4, 1));
+      look(a, [D.last.x, D.last.y]);
+      yield* upWithHim(a, .8, 1.7);
+      if (a.n < 2) yield* haul(D.last);
+      yield* wait(rnd(.5, 2));
+      yield* live(a);
+    }
+    function* waitForLast(a) { yield* startle(a); yield* wait(rnd(.1, .8)); yield* toShore(a); }
+    function* homeFirst(a) {
+      yield* startle(a);
+      if (!a.mate) yield* sail(a.boat, a.boat.slot, 11), a.boat.beached = true;
+      else yield* until(() => a.boat.beached);
+      a.boat = null; yield* toShore(a);
+    }
+    function* lastHome(a) {
+      const b = D.last;
+      yield* startle(a);
+      const ashore = !a.boat;
+      if (ashore) yield* path(a, beachWay(a, b, 12), SCRIPT.run);
+      else yield* sail(b, [b.x + (b.slot[0] - b.x) * .3, b.y + (b.slot[1] - b.y) * .3], 4.4);
+      yield* until(() => D.clock - D.startedAt > SCRIPT.crack);
+      b.setMast('broken');
+      for (let t = 0; t < .7; t += D.dt) { b.fall = Math.min(1, (t / .7) ** 2); yield; }
+      b.fall = 1; b.speed = 0;
+      if (!ashore) {
+        const back = Math.hypot(b.x - b.slot[0], b.y - b.slot[1]), out = back < 1 ? [.7, .7] : [(b.x - b.slot[0]) / back, (b.y - b.slot[1]) / back];
+        yield* sail(b, [b.x + out[0] * 17, b.y + out[1] * 17], 3.4, .5);
+        yield* wait(1.2);
+        yield* sail(b, b.slot, SCRIPT.limp, .9);
+      }
+      b.beached = true; a.boat = null;
+      yield* walk(a, M.shore(b.slotAt, 19), 6);
+      yield* until(() => ashore ? D.clock - D.startedAt > SCRIPT.run : true);
+      D.cue.landed = true;
+      look(a, [b.x, b.y]);
+      yield* wait(2.6);
+      D.cue.up = true;
+      yield* gaze(a, 0, HOLD + 1.8);
+      a.lookUp = 0;
+      yield* wait(1);
+      D.phase = 'after';
+      yield* path(a, [HOME.sea.c, M.at(40, 40), [12, 13]], 4.2);
+      look(a, [-5, -5]);
+      yield* wait(12);
+      yield* path(a, [M.at(40, 40)], 4.6);
+      yield* live(a);
+    }
+    function* withHim(a) {
+      yield* startle(a);
+      if (a.boat) { yield* until(() => a.boat.beached); a.boat = null; }
+      yield* toShore(a);
+    }
+    function* rush(a) {
+      yield* startle(a);
+      yield* wait(rnd(.5, 1.2));
+      const way = [...M.rush[a.village], M.shore(...(a.village === 'forest' ? [-10, 14] : [10.5, 15]))];
+      yield* path(a, way, a.village === 'forest' ? SCRIPT.run : SCRIPT.run + 1);
+      while (!D.cue.up) { look(a, [D.last.x, D.last.y]); yield; }
+      yield* upWithHim(a, 1, 2.2);
+      yield* wait(rnd(1.5, 3));
+      yield* path(a, way.slice(0, -1).reverse(), 5.5);
+      yield* live(a);
+    }
+    function* stop(a) {
+      yield* startle(a);
+      look(a, D.hit);
+      yield* upWithHim(a, 1.4, 2.6);
+      yield* wait(rnd(1, 2));
+      yield* live(a);
+    }
+    function* haul(b) {
+      if (!b.beached || b.hauled) return;
+      b.hauled = true;
+      const to = M.shore(b.slotAt, 7);
+      while (Math.hypot(to[0] - b.x, to[1] - b.y) > .3 && b.beached) { b.x += (to[0] - b.x) * D.dt * .9; b.y += (to[1] - b.y) * D.dt * .9; yield; }
+    }
+    function* known(a) {
+      yield* startle(a);
+      if (a.boat) {
+        const b = a.boat;
+        if (!a.mate) { yield* sail(b, b.slot, 11); b.beached = true; } else yield* until(() => b.beached);
+        a.boat = null;
+        yield* walk(a, side(b, a.mate ? 20 : 15), 6);
+      }
+      yield* gaze(a, rnd(.2, .9), a.way ? 5 : HOLD + (D.phase === 'calm' ? 0 : 3));
+      a.lookUp = 0;
+      yield* wait(rnd(.5, 1.5));
+      yield* live(a);
+    }
+
+    const PARCEL = { fish: 'fish', wood: 'log', ore: 'ore' };
+    function* fetch(a, l) {
+      const v = a.village, { c } = HOME[v], q = a.n * 2.4 + 2, spot = [l.x + Math.cos(q) * 13, l.y + Math.sin(q) * 13], to = M.pile(v), away = 1 + a.n % 3 * .12;
+      const go = p => Math.hypot(a.x - p[0], a.y - p[1]) > 62 ? [c, p] : [p];
+      yield* startle(a);
+      yield* wait(rnd(.1, .7));
+      yield* path(a, go(spot), 13.5);
+      look(a, [l.x, l.y]); a.nod = 0; yield* wait(rnd(.4, .8));
+      a.lookUp = 1; yield* wait(rnd(3.2, 4.2)); a.lookUp = 0; yield* wait(.3);
+      while (S.loot[v] === l && l.left > 0) {
+        l.left--; a.nod = 0; yield* wait(.3); trim(l);
+        a.load = PARCEL[l.good];
+        yield* path(a, go([to[0] + Math.cos(q) * 9 * away, to[1] + Math.sin(q) * 9 * away]), 9.5);
+        look(a, to); a.nod = 0; yield* wait(.35); a.load = 0;
+        if (S.loot[v] === l && ++l.done >= l.total) S.repack(v);
+        S.gifts(v, D.world.villages[v]);
+        if (S.loot[v] !== l || l.left <= 0) break;
+        yield* path(a, go(spot), 10.5); look(a, [l.x, l.y]);
+      }
+      yield* wait(rnd(.4, 1.6));
+      yield* live(a);
+    }
+    const trim = l => l.set({ [l.good]: Math.ceil(l.left / l.total * 6) });
+    function unpack(e) {
+      const a = D.world.villages[e.village], old = S.loot[e.village], before = { ...S.pile[e.village].now };
+      if (old) before[old.good] = Math.max(before[old.good] ?? 0, 1);
+      const l = S.unpack(e.village, e.good, e.x, e.y);
+      Object.assign(l, { total: Math.max(6, Math.min(14, a.people.length)), done: 0, before, until: D.clock + 80 }); l.left = l.total; trim(l);
+    }
+    function* freeze(a) {
+      yield* startle(a);
+      yield* gaze(a, rnd(.2, .9), rnd(3.6, 4.6)); a.lookUp = 0;
+      if (!near2(a, HOME[a.village].c, 45)) yield* path(a, [HOME[a.village].c], 14);
+      yield* warmUp(a, rnd(15, 20));
+      yield* live(a);
+    }
+    function* rejoice(a) {
+      yield* startle(a);
+      yield* gaze(a, rnd(.2, .9), rnd(3.4, 4.4));
+      for (let i = 0, n = 4 + a.n % 3; i < n; i++) { a.jump = 0; a.want += 1.3; yield* wait(rnd(.55, .8)); }
+      a.lookUp = 0; yield* wait(rnd(.4, 1));
+      yield* live(a);
+    }
+
+    const play = (a, co) => { a.lookUp = 0; a.stride = 0; if (!a.way) a.load = 0; a.co = co; };
+    const { C } = CI.pieces, dolls = new Map();
+    D.gone = []; D.count = {};
+    D.camp = v => {
+      const w = D.world.villages[v], bed = CI.engine.beds(w), out = CI.engine.jobs(w).filter((j, i) => (j.stage === 'guest' || i >= bed) && !dolls.get(j.id)?.way).length;
+      S.tents(v, out);
+    };
+    D.sync = world => {
+      D.world = world; S.show(world);
+      const stay = new Set();
+      for (const v of CI.engine.VID) {
+        const js = CI.engine.jobs(world.villages[v]), seen = D.count[v] = { cart: 0, craft: 0 };
+        js.forEach((j, n) => {
+          stay.add(j.id);
+          let a = dolls.get(j.id);
+          if (!a) {
+            const [x, y] = n < P.gatherers ? HOME[v].spots[n % 4] : HOME[v].c.map((q, i) => q + (i ? Math.sin : Math.cos)(n * 2.4) * (9 + n % 3 * 4));
+            a = S.addDoll(j.id, x, y, C[v]);
+            Object.assign(a, { village: v, want: rnd(-3, 3), lookUp: 0, stride: 0, step: 0, jump: 9, nod: 9, way: null });
+            a.face = a.want; dolls.set(j.id, a);
+            if (j.stage === 'guest' && D.clock) arrive(a);
+          } else if (a.village !== v) {
+            if (fast()) [a.x, a.y] = gateOf(v); else depart(a, v);
+            release(a); a.village = v; a.job = null; a.busy = false;
+          }
+          a.dye(j.stage === 'own' ? C[v] : CI.TRAVEL.cloth);
+          const seat = j.job in seen ? seen[j.job]++ : 0, mate = j.job === 'craft' && seat % P.boatCrew > 0, ship = v === 'sea' && j.job === 'craft' ? S.boats[Math.floor(seat / P.boatCrew)] : null;
+          a.n = n;
+          if (a.job === j.job && a.seat === seat) return;
+          Object.assign(a, { job: j.job, seat, mate, ship });
+          if (!a.busy) play(a, live(a, D.clock < 1 && n === 1 ? 1 : 0));
+        });
+      }
+      for (const [id, a] of dolls) if (!stay.has(id)) {
+        dolls.delete(id);
+        if (fast() || a.way) { D.gone.push(a); release(a); a.co = until(() => false); continue; }
+        a.leaving = true; a.busy = true;
+        play(a, leave(a));
+      }
+      for (const v of CI.engine.VID) D.camp(v);
+      for (const b of S.boats) if (state(b).mast !== 'broken' && b.mast === 'broken') b.setMast(state(b).mast);
+    };
+    D.resume = (world, sky) => {
+      D.world = world; D.sky = sky ?? D.sky;
+      if (storming(world)) { D.target = D.storm = 1; D.startedAt = -99; }
+      D.sync(world);
+      for (const b of S.boats) if (state(b).mast !== 'whole') b.setMast(state(b).mast);
+    };
+    function* leave(a) {
+      if (a.boat) { const b = a.boat; if (!a.mate) { yield* sail(b, b.slot, 6); b.beached = true; } else yield* until(() => b.beached); a.boat = null; }
+      release(a);
+      yield* gaze(a, .5, 2.5); a.lookUp = 0;
+      depart(a); yield* journey(a);
+    }
+    function release(a) {
+      if (a.boat && !a.mate) { const b = a.boat; [b.x, b.y] = M.shore(b.slotAt, 7); b.beached = b.hauled = true; b.boarding = false; b.yaw = Math.PI / 4; }
+      a.boat = null;
+      if (a.cart) { const c = a.cart; c.fill([]); S.park(c); a.cart = a.pull = null; }
+      a.hitched = a.apart = false; a.trip = 'home';
+    }
+
+    const NAME = { sea: '海村', forest: '林村', mine: '礦村' }, GOOD = { fish: '魚', wood: '木材', ore: '礦石' };
+    const kindOf = c => c?.replace(/-\d+$/, ''), storming = w => w.weather.some(s => s.kind === 'storm');
+    const why = e => { const k = kindOf(e.cause), g = k?.startsWith('drop-') && k.slice(5), v = NAME[e.village];
+      return k === 'winter' ? `${v}沒柴取暖，有人走了。起因是你那場寒冬` : g ? `${v}的${GOOD[g]}賣不掉，買不起糧，有人走了。起因是你空投的${GOOD[g]}` : k === 'storm' ? `${v}缺糧，有人走了。起因是你那場風浪` : `${v}缺糧，有人走了`; };
+    const held = a => D.phase === 'first' && (!!a.boat || a.ship === D.last || a.leaving);
+    const cast = (v, act) => { for (const a of S.dolls) { if (a.leaving || held(a)) continue; if (a.village === v && !a.way && !a.boat && !a.hitched) { a.busy = true; play(a, act(a)); } else a.shock = true; } };
+    const stage = e => { D.cause = e.cause; D.hit = [e.x, e.y]; D.ringAt = 0; D.jolt = 0; D.splashAt = 0; };
+    D.on = (events, world) => {
+      const landed = events.find(e => e.type === 'gift-landed');
+      D.world = world;
+      if (landed) unpack(landed);
+      D.sync(world);
+      const began = events.find(e => e.type === 'storm-began' || e.type === 'storm-extended');
+      if (began) {
+        stage(began); D.splashOf = 'storm';
+        D.target = began.type === 'storm-began' ? 1 : Math.min(1.35, D.target + .2); D.startedAt = D.clock;
+        const here = S.dolls.filter(a => !a.leaving), broke = events.find(e => e.type === 'mast-broken');
+        const last = broke && S.boats[broke.boat], him = last && here.find(a => a.ship === last && !a.mate);
+        if (him && D.phase !== 'first') {
+          D.phase = 'first'; D.cue = {}; D.last = last;
+          for (const a of here) {
+            a.busy = true;
+            play(a, a.way ? known(a) : a === him ? lastHome(a) : a.boat === last || a.ship === last ? withHim(a) : a.boat ? homeFirst(a)
+              : a.job === 'cart' ? stop(a) : a.village === 'sea' ? waitForLast(a) : a.n === 0 ? rush(a) : stop(a));
+          }
+        } else if (D.phase === 'first') for (const a of here) a.jump = 0;
+        else for (const a of here) { a.busy = true; play(a, known(a)); }
+      }
+      for (const e of events) {
+        if (e.type === 'gift-landed') { stage(e); D.splashOf = 'dust'; D.beamAt = 0; cast(e.village, a => fetch(a, S.loot[e.village])); }
+        if (e.type === 'winter-began' || e.type === 'winter-extended') { stage(e); D.splashOf = 'snow'; cast(e.village, freeze); }
+        if (e.type === 'warm-began' || e.type === 'warm-extended') { stage(e); D.splashOf = 'gold'; D.beamAt = 0; cast(e.village, rejoice); }
+        if (e.type === 'storm-ended') D.target = 0;
+        if (e.type === 'boat-launched' && e.boat === 0) D.tell?.('海村要開出第一艘船了', 'boat');
+        if (e.type === 'cart-added') D.tell?.(`${NAME[e.village]}有了貨車，開始去市集買賣`, 'cart');
+        if (e.type === 'temple-changed' && e.grew) D.tell?.(e.part === 'bloom' ? '有人帶花去神廟，子民敬愛你' : `神廟上的神像${e.level > 1 ? '又變高了' : '立起來了'}，子民敬畏你`, `${e.part}${e.level}`);
+        if (e.type === 'person-fled') D.tell?.(`${NAME[e.village]}有人怕你，連夜走了`);
+      }
+      const gone = events.filter(e => e.type === 'person-left' || e.type === 'person-moved'), hurt = gone.find(e => e.cause) ?? gone[0];
+      if (hurt) D.tell?.(why(hurt));
+    };
+
+    D.drop = (kind, [x, y], to, z, scale = 1) => { S.shape(kind); D.block = { x, y, from: [x, y], to, z, z0: z, v: 0, scale }; S.block.style.display = ''; };
+
+    D.frame = (dt, world, turning) => {
+      D.dt = dt; D.world = world; D.clock += dt; D.jolt += dt; D.splashAt += dt; D.ringAt += dt;
+      D.storm += Math.max(-dt / 6, Math.min(dt / 2.2, D.target - D.storm));
+      const s = Math.max(0, D.storm), T = D.clock;
+
+      if (D.block) {
+        const b = D.block; b.v += 330 * dt; b.z -= b.v * dt;
+        const q = Math.min(1, 1 - Math.max(0, b.z) / b.z0); b.x = b.from[0] + (b.to[0] - b.from[0]) * q; b.y = b.from[1] + (b.to[1] - b.from[1]) * q;
+        const [X, Y] = V.project(b.x, b.y, Math.max(0, b.z));
+        S.block.setAttribute('transform', `translate(${f1(X)} ${f1(Y)}) scale(${b.scale.toFixed(3)})`);
+        if (b.z <= 0) { D.block = null; S.block.style.display = 'none'; D.landed?.(b); }
+      }
+      const j = D.jolt < .7 && !calmMotion ? Math.sin(D.jolt * 26) * 5 * Math.exp(-D.jolt * 6) : 0;
+      const view = V.camera(j * Math.min(V.z, 1.6));
+      if (view !== D.view) S.root.setAttribute('transform', D.view = view);
+      D.beamAt += dt;
+      if (D.beamAt < 1.6) { const [X, Y] = V.project(...D.hit); S.beam.setAttribute('transform', `translate(${f1(X)} ${f1(Y)}) scale(${f1(1 / Math.max(.55, Math.min(1.3, V.z)))} 1)`); }
+      { const o = Math.max(0, Math.min(1, 1.35 - D.beamAt * .9)); [...S.beam.childNodes].forEach((e, i) => set(e, 'opacity', (o * (i ? .8 : .5)).toFixed(2))); }
+      if (D.splashAt < 1.2) {
+        const c = { storm: '#eef5f3', dust: '#efe0b6', snow: '#ffffff', gold: '#ffd76a' }[D.splashOf];
+        const [X, Y] = V.project(...D.hit);
+        S.splash.forEach((e, i) => {
+          const a = i * .524, q = D.splashAt, sp = 26 + (i % 4) * 9, h = (62 + (i % 3) * 24) * q - 130 * q * q;
+          e.setAttribute('cx', f1(X + Math.cos(a) * sp * q)); e.setAttribute('cy', f1(Y + Math.sin(a) * sp * .5 * q - h));
+          set(e, 'fill', c); e.setAttribute('r', h < -2 ? 0 : f1(3.6 * (1 - q / 1.2) + .4));
+        });
+      } else if (S.splashOn !== false) { S.splash.forEach(e => e.setAttribute('r', 0)); }
+      S.splashOn = D.splashAt < 1.2;
+      if (D.ringAt < 2.4) {
+        S.ring.setAttribute('cx', f1(D.hit[0])); S.ring.setAttribute('cy', f1(D.hit[1]));
+        S.ring.setAttribute('r', f1(Math.min(D.ringAt * RING, HALF * 1.6))); S.ring.setAttribute('opacity', Math.max(0, .85 - D.ringAt * .5).toFixed(2));
+      } else if (S.ringOn) S.ring.setAttribute('opacity', 0);
+      S.ringOn = D.ringAt < 2.4;
+
+      D.sky = (D.sky + dt / (D.rate > 1 ? 60 : P.daySeconds)) % 1;
+      const hill = (u, a, b) => Math.max(0, Math.min(1, (u - a) / (b - a)));
+      D.night = hill(D.sky, .64, .72) * (1 - hill(D.sky, .93, 1));
+      D.clear = (D.clear ?? 0) + Math.max(-dt / 3, Math.min(dt / .5, (S.lit || D.block || D.target === 0 && D.ringAt < 35 ? 1 : 0) - (D.clear ?? 0)));
+      let chill = 0, shine = 0;
+      for (const v of CI.engine.VID) {
+        const ease = (map, on, up, down) => { const x = map[v] ?? 0; return map[v] = Math.max(0, Math.min(1, x + (on ? dt / up : -dt / down))); };
+        const was = [D.cold[v] ?? 0, D.warm[v] ?? 0], c = ease(D.cold, wintry(v), 3, 5), w = ease(D.warm, sunny(v), 2, 5);
+        chill = Math.max(chill, c); shine = Math.max(shine, w);
+        for (const [g, x, old] of [[S.snow[v], c, was[0]], [S.sunny[v], w, was[1]]]) if (x || old) { show(g, x > 0); set(g, 'opacity', x.toFixed(2)); }
+        if (c || was[0]) {
+          const f = S.snowfall(v); show(f.g, c > 0); set(f.g, 'opacity', c.toFixed(2));
+          f.cloud.forEach((p, i) => set(p.in, 'transform', `translate(${f1(Math.sin(T * .4 + i) * 2)} ${f1(Math.sin(T * .6 + i * 2) * 1.4)}) scale(${(c * c * (3 - 2 * c)).toFixed(2)})`));
+          for (const b of f.bits) { if (!V.sees(b, 140)) continue; const q = (T * .22 + b.ph) % 1, [X, Y] = V.project(b.x, b.y, 120 * (1 - q)); b.e.setAttribute('transform', `translate(${f1(X + Math.sin(T * 1.3 + b.ph * 20) * 5)} ${f1(Y)})`); }
+          const fire = S.fire[v]; if (!fire.off && !fire.hidden) fire.burn(T + fire.x, vilHeat(v));
+        }
+        if (w !== was[1]) S.flower(v, w * w * (3 - 2 * w));
+        if (w || was[1]) { const p = S.sunrise(v), e = w * w * (3 - 2 * w); show(p.el, w > 0); set(p.in, 'transform', `translate(0 ${f1((1 - e) * 60)}) scale(${e.toFixed(2)})`); set(p.rays, 'transform', `rotate(${f1(T * 9 % 360)})`); }
+      }
+      const gust = s ? 1 + .06 * Math.sin(T * 1.7) : 1;
+      set(S.dark, 'opacity', (1 - (1 - .4 * Math.min(1, s) * gust) * (1 - .16 * chill) * (1 - .42 * D.night * (1 - D.clear * .55))).toFixed(3));
+      D.glow = Math.max(Math.max(0, Math.min(1, s * 1.6 - .6)), D.night, chill * .9);
+      S.setGlow(D.glow);
+      show(S.weather, !!(s || chill || shine));
+      if (s !== D.was || s) {
+        set(S.seaDark, 'opacity', (.6 * Math.min(1, s)).toFixed(3));
+        set(S.rain, 'opacity', (.5 * Math.max(0, s - .3) / .7).toFixed(2));
+        S.cloud.forEach((c, i) => {
+          const k = Math.max(0, Math.min(1, s * 2.4 - i * .17)), e = k * k * (3 - 2 * k);
+          c.in.setAttribute('transform', `translate(${f1(Math.sin(T * .5 + i) * 1.8)} ${f1((1 - e) * -26 + Math.sin(T * .8 + i * 2) * 1.2)}) scale(${e.toFixed(3)})`);
+        });
+        for (const d of S.drops) {
+          if (!V.sees(d, 150)) continue;
+          const p = (T * 1.2 + d.ph) % 1, [X, Y] = V.project(d.x, d.y, 140 * (1 - p) + 6);
+          d.e.setAttribute('transform', `translate(${f1(X + (1 - p) * 12)} ${f1(Y)})`);
+        }
+      }
+      for (const v of CI.engine.VID) if (S.loot[v] && (D.rate > 1 || T > S.loot[v].until)) { S.repack(v); S.gifts(v, world.villages[v]); }
+      S.setVeil(s ? 1 - .72 * Math.max(0, Math.min(1, (T - D.startedAt - 66) / 4)) : 1);
+      D.was = s;
+      set(S.foam, 'stroke-width', f1(1.6 + s * (2.2 + 1.8 * Math.sin(T * 2.1)) + .4 * Math.sin(T * .9)));
+      for (const g in S.stalls) S.stalls[g].post.to(world.price[g], Math.min(1, dt * 3));
+      const run = 1 + s * 1.1;
+      D.sea = (D.sea ?? 0) + dt * run;
+      for (const w of S.waves) {
+        const a = Math.sin(D.sea * 1.25 + w.ph), m = 1 + s * 3.2;
+        w.x = w.home[0] + a * m; w.y = w.home[1] + a * m;
+        if (S.fresh(w, 30)) w.set(.13 + .06 * Math.cos(D.sea * 1.25 + w.ph) + s * (.62 + .5 * Math.cos(D.sea * 1.25 + w.ph)));
+      }
+
+      for (const b of S.boats) {
+        const q = D.sea * 1.25 + (b.x + b.y) * .113, wet = b.beached ? 0 : 1;
+        b.z = wet * (Math.cos(q) * (.6 + s * 4.6) + s * 1.5);
+        b.roll += ((wet * Math.sin(q * 1.1 + b.id) * (2 + s * 15) + (b.beached ? -7 : 0)) - b.roll) * Math.min(1, dt * 7);
+      }
+      for (const a of S.dolls) { if (a.shock && D.ringAt * RING > Math.hypot(a.x - D.hit[0], a.y - D.hit[1])) { a.shock = false; a.jump = 0; } a.co.next(); }
+      if (D.gone.length) { for (const a of D.gone) S.dropDoll(a); D.gone = []; }
+      for (const id in S.carts) {
+        const c = S.carts[id];
+        S.fresh(c, 60);
+      }
+      for (const a of S.dolls) {
+        const b = a.boat;
+        if (a.hitched && a.apart) a.pull = null;
+        else if (a.hitched) {
+          const c = a.cart, dx = a.x - c.x, dy = a.y - c.y, m = Math.hypot(dx, dy);
+          if (m > PULL) { c.x += dx / m * (m - PULL); c.y += dy / m * (m - PULL); }
+          if (m > 5) { c.yaw = Math.round(Math.atan2(dy, dx) * 50) / 50; c.reach = Math.min(PULL, Math.round(m)); }
+          a.pull = c;
+        }
+        if (b) { const o = a.mate ? -7.5 : 4; a.x = b.x - Math.cos(b.yaw) * o; a.y = b.y - Math.sin(b.yaw) * o; a.z = b.z + 3.5; a.lean = b.roll * .8; a.bias = 4; a.want = b.yaw; a.stride = 0; }
+        else {
+          a.z = 0; a.lean = 0; a.bias = .5;
+          if (a.pull) { const dv = V.depth(a.cart.x, a.cart.y) - V.depth(a.x, a.y); if (dv > 0 && dv < 13) a.bias += dv; }
+        }
+        a.scared = s > .05;
+        show(a.shadow, !b);
+        a.face += near(a.face, a.want ?? a.face) * Math.min(1, dt * 8);
+        a.up += (a.lookUp - a.up) * Math.min(1, dt * 5);
+        a.jump += dt; a.nod += dt; a.step += dt * a.stride * 1.5;
+        a.hop = (a.jump < .45 ? Math.sin(a.jump / .45 * Math.PI) * 8 : 0) + (a.stride ? Math.abs(Math.sin(a.step)) * (a.stride > 11.5 ? 3 : 1.7) : 0) - (a.nod < .5 ? Math.sin(a.nod / .5 * Math.PI) * 1.2 : 0);
+        if (a.stride) a.lean = Math.sin(a.step) * 5;
+        else if (a.nod < .5) a.lean = Math.sin(a.nod / .5 * Math.PI) * 9;
+      }
+      if (!turning) {
+        for (const p of [...S.boats, ...S.dolls]) S.fresh(p, 60);
+        S.sort();
+      }
+    };
+    return D;
+  };
+})();
+</script>
+<script>
+(() => {
+  const V = CI.view;
+  const LIFT = 46;
+  const HOLD = 320, STILL = 10;
+  const HANG = 58;
+
+  CI.bindInput = ({ stage, box, blocks, ghost, cam, onTurn, onTap, onHold, onAim, onGrab, onDrop }) => {
+    let drag = null;
+    const toView = (x, y) => { const r = stage.getBoundingClientRect(), k = V.W / r.width; return [(x - r.left) * k, (y - r.top) * k]; };
+
+    const fingers = new Map();
+    let swipe = null, mode = null;
+    let wait = 0;
+    const ring = stage.querySelector('#press');
+    const calmDown = () => { clearTimeout(wait); wait = 0; };
+    const circle = (x, y) => { const r = stage.getBoundingClientRect(); ring.style.transform = `translate(${x - r.left}px, ${y - r.top}px)`; };
+    const held = id => {
+      const at = fingers.get(id); wait = 0;
+      if (!at || !swipe || mode || drag || fingers.size !== 1) return;
+      mode = 'pan'; stage.classList.add('panning'); circle(...at); ring.hidden = false;
+      cam.grab(toView(...at), 100); onHold();
+      try { navigator.vibrate?.(12); } catch {   }
+    };
+    const two = () => {
+      const [a, b] = [...fingers.values()];
+      return [toView((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), Math.max(24, Math.hypot(a[0] - b[0], a[1] - b[1]))];
+    };
+    const letGo = () => { calmDown(); ring.hidden = true; if (mode) { mode = null; cam.release(); } stage.classList.remove('panning'); };
+    stage.addEventListener('pointerdown', e => {
+      if (drag || e.target.closest?.('button')) return;
+      if (e.pointerType === 'mouse' && e.button !== 0 && e.button !== 2) return;
+      fingers.set(e.pointerId, [e.clientX, e.clientY]);
+      try { stage.setPointerCapture(e.pointerId); } catch {   }
+      if (fingers.size === 1) {
+        if (e.pointerType === 'mouse' && e.button === 2) { mode = 'pan'; stage.classList.add('panning'); cam.grab(toView(e.clientX, e.clientY), 100); }
+        else { swipe = [e.clientX, e.clientY, e.timeStamp]; calmDown(); wait = setTimeout(held, HOLD, e.pointerId); }
+      } else if (fingers.size === 2) { calmDown(); ring.hidden = true; swipe = null; mode = 'pinch'; cam.grab(...two()); }
+    });
+    addEventListener('pointermove', e => {
+      if (!fingers.has(e.pointerId)) return;
+      fingers.set(e.pointerId, [e.clientX, e.clientY]);
+      if (wait && Math.hypot(e.clientX - swipe[0], e.clientY - swipe[1]) > STILL) calmDown();
+      if (mode === 'pan') { cam.drag(toView(e.clientX, e.clientY), 100); if (!ring.hidden) circle(e.clientX, e.clientY); }
+      else if (mode === 'pinch') cam.drag(...two());
+    });
+    const lift = (e, ok) => {
+      if (!fingers.delete(e.pointerId)) return;
+      if (mode === 'pinch' && fingers.size >= 2) { cam.grab(...two()); return; }
+      const panned = mode === 'pan';
+      letGo();
+      const from = swipe; swipe = null;
+      if (!from || !ok) return;
+      const dx = e.clientX - from[0], dy = e.clientY - from[1];
+      if (!panned && Math.abs(dx) > 30 && Math.abs(dx) > Math.abs(dy)) onTurn(dx < 0 ? 1 : -1);
+      else if (Math.hypot(dx, dy) < STILL && e.timeStamp - from[2] < 500) onTap(toView(e.clientX, e.clientY));
+    };
+    addEventListener('pointerup', e => lift(e, true));
+    addEventListener('pointercancel', e => lift(e, false));
+    addEventListener('blur', () => { fingers.clear(); swipe = null; letGo(); });
+    stage.addEventListener('wheel', e => {
+      e.preventDefault();
+      const px = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1);
+      cam.zoomAt(toView(e.clientX, e.clientY), Math.exp(-Math.max(-240, Math.min(240, px)) * (e.ctrlKey ? .01 : .0018)));
+    }, { passive: false });
+    addEventListener('keydown', e => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key === 'ArrowLeft') onTurn(1);
+      if (e.key === 'ArrowRight') onTurn(-1);
+      if (e.key === '+' || e.key === '=') cam.zoomAt([V.CX, V.CY], 1.35);
+      if (e.key === '-') cam.zoomAt([V.CX, V.CY], 1 / 1.35);
+      if (e.key === '0' || e.key === 'Escape') cam.overview();
+    });
+
+    const move = e => {
+      const r = stage.getBoundingClientRect(), b = box.getBoundingClientRect();
+      const x = e.clientX, y = e.clientY - LIFT, k = V.W / r.width;
+      const overBox = e.clientY > b.top;
+      const at = V.pick((x - r.left) * k, (y - r.top) * k);
+      drag.last = { clientX: e.clientX, clientY: e.clientY };
+      drag.at = at;
+      drag.size = Math.max(1, Math.min(2.2, Math.sqrt(V.z) / k));
+      drag.fit = k / V.z;
+      drag.ok = !overBox && onAim(drag.kind, at);
+      if (overBox) onAim(drag.kind, null);
+      const up = Math.max(0, Math.min(1, (b.top + 30 - e.clientY) / 60));
+      ghost.style.transform = `translate(${x}px, ${e.clientY + 26 * (1 - up) - (LIFT + HANG) * up}px) scale(${1.45 + (drag.size - 1.45) * up})`;
+      box.classList.toggle('back', overBox);
+    };
+    const end = (e, ok) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      if (ok) move(e);
+      const d = drag, block = d.block; drag = null;
+      box.classList.remove('back', 'open'); stage.classList.remove('aiming');
+      onAim(null, null);
+      if (ok && d.ok) {
+        ghost.hidden = true;
+        onDrop(d.kind, d.at, HANG * d.fit / (.866 * V.K), d.size * d.fit);
+        block.classList.add('fresh');
+        setTimeout(() => { block.classList.remove('away', 'fresh'); }, 700);
+        return;
+      }
+      const s = block.firstElementChild.getBoundingClientRect();
+      ghost.classList.add('home');
+      ghost.style.transform = `translate(${s.left + s.width / 2}px, ${s.top + s.height * 2 / 3}px) scale(1.45)`;
+      setTimeout(() => { if (!drag) { ghost.hidden = true; } ghost.classList.remove('home'); block.classList.remove('away'); }, 240);
+    };
+    for (const block of blocks) block.addEventListener('pointerdown', e => {
+      if (drag || fingers.size || !e.isPrimary || e.button > 0 || block.classList.contains('away')) return;
+      e.preventDefault();
+      drag = { id: e.pointerId, ok: false, block, kind: block.dataset.kind };
+      try { block.setPointerCapture(e.pointerId); } catch {   }
+      ghost.classList.remove('home'); ghost.hidden = false;
+      block.classList.add('away'); box.classList.add('open'); stage.classList.add('aiming');
+      onGrab(drag.kind);
+      move(e);
+    });
+    addEventListener('pointermove', e => { if (drag && e.pointerId === drag.id) move(e); });
+    addEventListener('pointerup', e => end(e, true));
+    addEventListener('pointercancel', e => end(e, false));
+    for (const t of [stage, box]) t.addEventListener('contextmenu', e => e.preventDefault());
+
+    return { refresh() { if (drag?.last) move(drag.last); } };
+  };
+})();
+</script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id), V = CI.view, E = CI.engine, P = CI.params;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const M = CI.map, { sea, forest, mine } = M.villages, mid = (a, b, u) => a.map((v, i) => v + (b[i] - v) * u);
+  const PLACE = [['海村', ...sea.c], ['林村', ...forest.c], ['礦村', ...mine.c], ['通往外地的路', ...mid([0, 0], M.ROAD[2], .6)],
+    ['市集與神廟', 0, 0], ['海村的漁獵場', ...sea.ground.c], ['林村的漁獵場', ...forest.ground.c], ['礦村的漁獵場', ...mine.ground.c],
+    ['海上', ...M.works.sea.c], ['森林', ...M.works.forest.c], ['礦山', ...M.works.mine.c]];
+  const SPOT = [...[sea, forest, mine].map(v => v.near([5, -14])), PLACE[3].slice(1)];
+  const lab = CI.trial;
+  const SLOW = 70;
+  let slow = 0, speed = 1;
+  let opened = false;
+  let world, S, D;
+  const cam = CI.createCamera(calm);
+  const TOYS = { 'drop-fish': '魚', 'drop-wood': '木材', 'drop-ore': '礦石', storm: '風浪', winter: '寒冬', warm: '晴暖' };
+  const HOLDS = { storm: '拖到海面放開', winter: '拖到有村子的一角放開', warm: '拖到有村子的一角放開' };
+  for (const k in TOYS) $(k.startsWith('drop') ? 'gifts' : 'skies').insertAdjacentHTML('beforeend', `<div class="block" data-kind="${k}" role="img" aria-label="${TOYS[k]}積木，${HOLDS[k] ?? '拖到村子附近放開'}"><svg viewBox="-23 -36 46 46">${CI.pieces.blockArt(1.33, k)}</svg><span>${TOYS[k]}</span></div>`);
+
+  const size = () => { const r = $('stage').getBoundingClientRect(); if (r.width && r.height) { S.resize(r.width, r.height); seen(); } };
+
+  const meter = { name: '', f: [], done: false };
+  let rough = 0, easy = false;
+  const judge = () => { const f = meter.f, fps = f.length / f.reduce((a, b) => a + b, 0); if (meter.name !== '轉向' || f.length < 3) return; rough = fps < 24 ? rough + (fps < 13 ? 2 : 1) : 0; if (rough >= 2) easy = true; };
+  function measure(name, raw) {
+    if (name) {
+      if (name !== meter.name || meter.done) Object.assign(meter, { name, f: [], done: false });
+      else { meter.f.push(raw); lab?.fps(meter, easy); }
+    } else if (meter.name && !meter.done) { meter.done = true; judge(); lab?.fps(meter, easy); }
+  }
+
+  let turn = null;
+  const goal = () => Math.PI / 4 + V.k * Math.PI / 2;
+  const side = () => ((V.k % 4) + 4) % 4, facing = () => PLACE[side()];
+  function rotate(dir) {
+    V.k += dir;
+    turn = { from: V.t, to: goal(), at: 0 };
+    S.detail(false, easy); seen();
+  }
+  function stepTurn(dt) {
+    turn.at += dt;
+    const u = Math.min(1, turn.at / .6);
+    V.setAngle(turn.from + (turn.to - turn.from) * (1 - (1 - u) ** 3));
+    if (u === 1) { turn = null; S.detail(true); }
+  }
+
+  const mouse = matchMedia('(hover: hover) and (pointer: fine)').matches;
+  const HINT = mouse
+    ? ['滾輪往回捲可以看到整個世界，左右拖可以轉向', '按住右鍵拖動，看別的地方']
+    : ['兩指捏合可以看到整個世界，單指左右滑可以轉向', '單指按住一下再拖，看別的地方'];
+  HINT.push('點市集的攤子看買賣，點廣場看庫存，點神廟看子民怎麼想');
+  let learned = 0, panFrom = null;
+  let news = 0;
+  const say = text => { const t = text ?? (news > 0 ? null : HINT[learned] ?? ''); if (t === null) return; $('hint').textContent = t; $('hint').hidden = !t; };
+  const told = new Set();
+  const tell1 = (text, once) => { if (once) { if (told.has(once)) return; told.add(once); } news = 9; say(text); };
+  let aiming = '';
+  function seen() {
+    const far = V.z < V.MIN * 1.35;
+    const at = far ? facing() : PLACE.reduce((a, b) => Math.hypot(a[1] - V.f[0], a[2] - V.f[1]) <= Math.hypot(b[1] - V.f[0], b[2] - V.f[1]) ? a : b);
+    const name = aiming ? `落在${aiming}` : at[0]; if ($('front').textContent !== name) $('front').textContent = name;
+    const label = V.z < V.MIN * 1.08 ? '拉近' : '全景';
+    if ($('zoom').textContent !== label) $('zoom').textContent = label;
+    $('again').hidden = label !== '拉近';
+    S.lod(); S.catchUp();
+    if (learned === 0 && Math.abs(Math.log(V.z / V.OPEN)) > .3) { learned = 1; panFrom = null; say(); }
+    if (learned === 1 && cam.held) {
+      panFrom ??= V.f;
+      if (Math.hypot(V.f[0] - panFrom[0], V.f[1] - panFrom[1]) > 30) { learned = 2; say(); }
+    }
+  }
+  $('zoom').addEventListener('click', () => { if (V.z < V.MIN * 1.08) cam.fly(V.OPEN, SPOT[side()]); else cam.overview(); });
+
+  const GOOD = { fish: '魚', wood: '木材', ore: '礦石' }, TOWN = { sea: '海村', forest: '林村', mine: '礦村' }, tip = $('tip');
+  let asked = null, until = 0, was = {}, trend = {};
+  const near = g => {
+    if (g === 'temple') { const a = V.toScreen(...M.temple.c, 12), f = world.faith; return { a, r: 13 * V.z, foot: V.toScreen(...M.temple.c), top: V.toScreen(...M.temple.c, 34 + 14 * f.statue) }; }
+    if (TOWN[g]) { const c = M.villages[g].c, a = V.toScreen(...c); return { a, r: Math.max(15 * V.z, 12 / V.px), foot: V.toScreen(...M.store(g)), top: V.toScreen(...M.store(g), 14) }; }
+    const [x, y] = M.stalls[g].c, [px, py] = M.stalls[g].post, a = V.toScreen(x, y, 8), p = V.toScreen(px, py), k = S.posts[0].size * V.z; return { a, r: 9 * V.z, foot: p, top: [p[0], p[1] - 66 * k] };
+  };
+  const gap = ([x, y], [a, b], [c, d]) => { const u = Math.max(0, Math.min(1, ((x - a) * (c - a) + (y - b) * (d - b)) / (((c - a) ** 2 + (d - b) ** 2) || 1))); return Math.hypot(x - a - (c - a) * u, y - b - (d - b) * u); };
+  function ask(m) {
+    const hit = [...E.GOODS, ...E.VID, 'temple'].map(g => { const n = near(g); return [g, Math.min(gap(m, n.a, n.a) - n.r, gap(m, n.foot, n.top))]; }).sort((p, q) => p[1] - q[1])[0];
+    asked = hit[1] < 26 / V.px && hit[0] !== asked ? hit[0] : null;
+    until = 9;
+    if (asked && learned === 2) { learned = 3; say(); }
+    tell();
+  }
+  const units = n => n < .05 ? '' : n < 1 ? '不到 1 份' : `${Math.round(n)} 份`;
+  function sentence(g, w = world, up = trend[g]) {
+    const p = w.price[g], who = f => E.VID.filter(v => f(w.villages[v])).map(v => TOWN[v]).join('、');
+    const vs = p >= 1.95 ? '比平常貴一倍' : p >= 1.05 ? `比平常貴 ${Math.round((p - 1) * 10) || 1} 成` : p <= .52 ? '只要平常的一半' : p <= .95 ? `比平常便宜 ${Math.round((1 - p) * 10) || 1} 成` : '和平常差不多';
+    const way = !up ? '' : `，${(up > 0 ? p >= 1.05 : p <= .95) ? '還在' : '正在'}${up > 0 ? '漲' : '跌'}`;
+    const sold = units(w.sold[g]), none = !w.day || w.offer[g] < .05;
+    const deal = none ? w.day && p <= P.priceMin + .02 ? '太便宜，沒有人肯賣' : '沒有貨賣' : sold ? `賣出 ${sold}` : '沒有人買';
+    const lack = E.VID.map(v => [TOWN[v], w.villages[v].today.short[g]]).filter(([, n]) => n >= .5).map(([v, n]) => `，${v}還缺${n < 1 ? '' : ' '}${units(n)}`).join('');
+    const poor = who(v => v.today.poor[g]), hungry = g === 'fish' ? who(v => v.today.hungry) : '';
+    return `${GOOD[g]}：${vs}${way}。今天${deal}${lack}${poor ? `，${poor}錢不夠買` : ''}。${hungry ? `${hungry}開始挨餓。` : ''}`;
+  }
+  const gift = (v, w) => { const g = E.GOODS.filter(g => w.villages[v].gift[g] > .5); return g.length ? `\n其中空投還剩${g.map(g => `${GOOD[g]} ${Math.round(w.villages[v].gift[g])} 份`).join('、')}` : ''; };
+  function stock(v, w = world) {
+    const { stock: s, people, gold } = w.villages[v], n = people.length, days = s.fish / n, some = x => units(x) || '0 份';
+    return `${TOWN[v]}的庫存\n食物${s.fish >= .05 && s.fish < 1 ? '' : ' '}${some(s.fish)}，${days < 1 ? '不夠吃一天' : `夠吃約 ${Math.round(days * 2) / 2} 天`}\n木材${s.wood >= .05 && s.wood < 1 ? '' : ' '}${some(s.wood)}，礦石${s.ore >= .05 && s.ore < 1 ? '' : ' '}${some(s.ore)}\n${n} 人，金幣 ${Math.round(gold)}${gift(v, w)}`;
+  }
+  const FACES = { kind: ['慈神', '搬來的人變多，做事變懶'], tyrant: ['暴君', '拚命做事、囤貨，少拿出來賣，不時有人逃走'], true: ['真神', '再餓也不輕易離開，你做什麼都被放大'], forgotten: ['被淡忘', '過自己的日子'] };
+  function belief(w = world) {
+    const f = w.faith, face = E.faceOf(f), n = x => Math.round(x), lean = f.dependence >= 15 ? `\n有些人等著你給，少做 ${Math.max(1, Math.round(P.lazy * f.dependence / 10))} 成的事` : '';
+    return `子民眼中的你：${FACES[face][0]}\n敬愛 ${n(f.love)}，敬畏 ${n(f.fear)}\n${FACES[face][1]}${lean}`;
+  }
+  function tell() {
+    tip.hidden = !asked;
+    if (!asked) return;
+    const t = asked === 'temple' ? belief() : TOWN[asked] ? stock(asked) : sentence(asked); if (tip.textContent !== t) tip.textContent = t;
+    follow();
+  }
+  function follow() {
+    const { top, foot } = near(asked), w = $('stage').clientWidth || V.W * V.px, h = $('stage').clientHeight || V.H * V.px, x = top[0] * V.px, y = top[1] * V.px;
+    if (x < 0 || x > w || foot[1] < 0 || top[1] * V.px > h) { asked = null; tip.hidden = true; return; }
+    const half = Math.min(150, w / 2 - 12), above = y > 150;
+    tip.style.transform = `translate(${Math.max(half + 12, Math.min(w - half - 12, x)).toFixed(0)}px, ${(above ? y - 8 : foot[1] * V.px + 14).toFixed(0)}px) translate(-50%, ${above ? '-100%' : '0'})`;
+  }
+  function market() {
+    for (const g of E.GOODS) { trend[g] = Math.abs(world.price[g] - was[g]) < .005 ? 0 : Math.sign(world.price[g] - was[g]); was[g] = world.price[g]; }
+    if (asked) tell();
+  }
+
+  const input = CI.bindInput({
+    stage: $('stage'), box: $('box'), blocks: document.querySelectorAll('.block'), ghost: $('ghost'), cam, onTurn: rotate, onTap: ask,
+    onHold() { if (V.z < V.MIN * 1.05) tell1('全景已經看得到整個世界，拉近後才能移動'); },
+    onGrab(kind) {
+      $('ghost-art').innerHTML = CI.pieces.blockArt(1.33, kind);
+      let room = 0;
+      for (let i = 1; i < 8; i++) for (let j = 1; j < 10; j++) if (E.canPlace({ kind, ...(([x, y]) => ({ x, y }))(V.pick(V.W * i / 8, V.H * j / 10)) })) room++;
+      if (room < 6 && V.z > V.MIN * 1.08) cam.overview();
+    },
+    onAim(kind, at) {
+      const to = at && kind ? E.target({ kind, x: at[0], y: at[1] }) : null, ok = !!to;
+      const on = !!at && Math.abs(at[0]) <= M.HALF && Math.abs(at[1]) <= M.HALF;
+      S.light(!ok ? null : kind === 'storm' ? kind : `${E.DROPS[kind] ? 'drop' : 'corner'}-${to.village}`);
+      S.aim.setAttribute('opacity', on ? 1 : 0);
+      if (ok) at = to.at;
+      aiming = ok ? kind === 'storm' ? '海上' : TOWN[to.village] : ''; seen();
+      if (on) S.aim.setAttribute('transform', `translate(${at[0].toFixed(1)} ${at[1].toFixed(1)})`);
+      return ok;
+    },
+    onDrop(kind, [x, y], z, scale) {
+      const to = E.target({ kind, x, y }).at, r = E.applyMiracle(world, { kind, x, y });
+      world = r.world;
+      waiting.push(r.events); save();
+      slow = SLOW; lab?.dropped();
+      D.drop(kind, [x, y], to, z, scale);
+    },
+  });
+  const waiting = [];
+
+  const settled = () => { opened ||= world.day >= P.openingDays || E.VID.every(v => E.jobs(world.villages[v]).some(j => j.job === 'cart')); };
+  const rate = () => slow > 0 ? 1 : Math.max(speed, opened ? 1 : P.daySeconds / P.openingSeconds);
+
+  let since = 0, kept = true, broken = false;
+  function save() {
+    if (broken) return;
+    since = 0;
+    const ok = CI.store.save(world, { sky: D.sky, learned, opened, told: [...told] });
+    if (kept && !ok) tell1('這個瀏覽器不讓網頁存進度，關掉就會從第 1 天重來', 'nosave');
+    kept = ok;
+  }
+  addEventListener('pagehide', save);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+
+  function open(w, view = {}) {
+    $('world').replaceChildren();
+    delete V.glowing; V.turning = V.light = false; V.tier = 'far';
+    world = w; waiting.length = 0; turn = null; slow = 0; asked = null; $('tip').hidden = true;
+    was = { ...w.price }; trend = {};
+    opened = !!view.opened; settled();
+    told.clear(); for (const k of view.told ?? []) told.add(k);
+    learned = Math.max(learned, view.learned ?? 0);
+    S = CI.world.create($('world')); D = CI.createDirector(S, calm);
+    D.tell = tell1; D.landed = () => { while (waiting.length) D.on(waiting.shift(), world); };
+    D.resume(world, view.sky);
+    V.setAngle(goal());
+    cam.fly(V.OPEN, SPOT[side()]); cam.look(SPOT[side()]); size();
+    news = 0; say(); lab?.dial();
+  }
+
+  function confirm(title, text, no) { $('ask-title').textContent = title; $('ask-text').textContent = text; $('no').textContent = no; $('ask').hidden = false; $('stage').inert = $('box').inert = true; $('no').focus(); }
+  const close = () => { $('ask').hidden = true; $('stage').inert = $('box').inert = false; $('again').focus?.(); };
+  $('again').addEventListener('click', () => confirm('從第 1 天重新開始？', `三村過了 ${world.day} 天的樣子會消失，找不回來。`, '留著'));
+  $('no').addEventListener('click', () => { if (broken) location.reload(); else close(); });
+  $('yes').addEventListener('click', () => {
+    const dead = broken; broken = false; close();
+    open(E.createWorld(1)); save();
+    if (dead) { last = null; requestAnimationFrame(frame); }
+  });
+  $('ask').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape' && !broken) close(); });
+  function frame(now) {
+    try { tick(now); } catch (e) {
+      broken = true;
+      confirm('畫面出了錯', '重新整理會從上次存的地方接著走。如果每次都出錯，只能重新開始。', '重新整理');
+      throw e;
+    }
+    requestAnimationFrame(frame);
+  }
+
+  let last = null;
+  function tick(now) {
+    const raw = last === null ? 0 : (now - last) / 1000, dt = Math.min(.1, raw);
+    last = now;
+    if (slow > 0 && (slow -= dt) <= 0) lab?.dial();
+    D.rate = rate();
+    const day = world.day, r = E.stepTime(world, dt * D.rate);
+    world = r.world;
+    if (world.day !== day) { settled(); lab?.dial(); market(); save(); } else if ((since += dt) > 10) save();
+    if (asked && (until -= dt) <= 0) { asked = null; tell(); }
+    if (r.events.length) D.on(r.events, world); else if (world.day !== day) D.sync(world);
+    if (news > 0 && (news -= dt) <= 0) say();
+    const turning = !!turn;
+    if (turning) stepTurn(dt);
+    const moved = cam.step(dt);
+    measure(turning ? '轉向' : moved ? '縮放平移' : '', raw);
+    if (moved) seen();
+    if (moved || turning) input.refresh();
+    if (asked && (moved || turning)) follow();
+    D.frame(dt, world, turning);
+    if (turning) S.turn();
+  }
+  const old = CI.store.load();
+  try { open(old?.world ?? E.createWorld(1), old?.view); } catch (e) { if (!old) throw e; open(E.createWorld(1)); }
+  save();
+  new ResizeObserver(size).observe($('stage'));
+  CI.ready?.({ get S() { return S; }, get D() { return D; }, cam, save, sentence, stock, belief, get world() { return world; }, set world(w) { world = w; settled(); D.sync(w); lab?.dial(); }, get opened() { return opened; },
+    get slow() { return slow; }, set slow(v) { slow = v; }, get speed() { return speed; }, set speed(v) { speed = v; }, get easy() { return easy; } });
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
