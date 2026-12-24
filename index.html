@@ -1,13 +1,24 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-Hant-TW">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>RX19 Game Lab</title>
+    <title>CompassIdle</title>
+    <meta name="description" content="你是旁觀的上帝。把神蹟降在三座木製小村上，看著後果自己擴散。" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="CompassIdle" />
+    <meta property="og:description" content="你是旁觀的上帝。把神蹟降在三座木製小村上，看著後果自己擴散。" />
+    <!-- 首頁直接進遊戲 -->
+    <script>
+      location.replace('./compassidle/index.html')
+    </script>
+    <noscript><meta http-equiv="refresh" content="0; url=./compassidle/index.html" /></noscript>
+    <style>
+      body {
+        background: #5c4030;
+      }
+    </style>
   </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
+  <body></body>
 </html>
