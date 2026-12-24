@@ -1128,7 +1128,7 @@ CI.params = {
   class Critter extends Piece {
     constructor(layer, shadows, kind, x, y) {
       super(layer, x, y);
-      Object.assign(this, { kind, face: 0, dir: 1, bow: 0, ears: 0, step: 0, flap: 0, tilt: 0, k: 1, fade: 1, bias: .3 });
+      Object.assign(this, { kind, face: 0, dir: 1, bow: 0, nod: 0, ears: 0, step: 0, flap: 0, tilt: 0, heel: 0, k: 1, fade: 1, bias: .3 });
       const P = (d, o, to) => el('path', { d, ...(!o.fill && { fill: 'none' }), 'stroke-linecap': 'round', 'stroke-linejoin': 'round', ...o }, to);
       if (kind === 'duck') this.wake = el('ellipse', { class: 'mid', rx: 8, ry: 3, fill: 'none', stroke: '#dcecee', 'stroke-width': .8, opacity: .8 }, this.el);
       this.in = el('g', {}, this.el);
@@ -1151,13 +1151,13 @@ CI.params = {
       if (Math.abs(side) > .12) this.dir = side < 0 ? -1 : 1;
       set(this.el, 'transform', `translate(${f1(X)} ${f1(Y)}) scale(${this.size})`);
       set(this.el, 'opacity', this.fade.toFixed(2));
-      set(this.in, 'transform', `scale(${f1(this.dir * this.k)} ${f1(this.k)}) rotate(${this.tilt.toFixed(0)})`);
-      set(this.head, 'transform', `rotate(${(this.bow * BOW[this.kind]).toFixed(0)} ${a} ${b})`);
+      set(this.in, 'transform', `scale(${f1(this.dir * this.k)} ${f1(this.k)}) rotate(${this.heel.toFixed(0)})`);
+      set(this.head, 'transform', `rotate(${(this.nod * BOW[this.kind]).toFixed(0)} ${a} ${b})`);
       if (this.legs) { const q = Math.sin(this.step) * 20; set(this.legs[0], 'transform', `rotate(${q.toFixed(0)} -1 -6)`); set(this.legs[1], 'transform', `rotate(${(-q).toFixed(0)} 1.4 -6)`); }
       if (this.ear) set(this.ear, 'transform', `rotate(${(-this.ears * 62).toFixed(0)} 4.6 -6)`);
       if (this.wing) { this.wing.forEach(e => show(e, this.flap > 0)); if (this.flap) this.wing.forEach((e, i) => set(e, 'transform', `translate(0 -4.6) scale(1 ${f1(Math.sin(this.flap * 17 + i * .5) * .9 + .1)}) translate(0 4.6)`)); }
       if (this.wake) show(this.wake, swim && this.k === 1);
-      set(this.shadow, 'transform', `translate(${(this.x + 1.5 + SH[0] * this.z).toFixed(1)} ${(this.y - 1.4 + SH[1] * this.z).toFixed(1)}) scale(${this.k.toFixed(2)})`);
+      set(this.shadow, 'transform', `translate(${f1(this.x + 1.5 + SH[0] * this.z)} ${f1(this.y - 1.4 + SH[1] * this.z)}) scale(${f1(this.k)})`);
       set(this.shadow, 'opacity', swim ? '0' : (this.fade * Math.max(.25, 1 - this.z / 50)).toFixed(2));
     }
   }
@@ -1955,7 +1955,7 @@ CI.params = {
         if (s > top) { top = s; best = o; }
       }
       if (!best) return false;
-      Object.assign(c, { state: 'flee', goal: best.q, rock: best.rock, bow: 0, ears: c.kind === 'hare' ? 1 : 0, hop: 0 });
+      Object.assign(c, { state: 'flee', goal: best.q, rock: best.rock, act: 0, bow: 0, tilt: 0, ears: c.kind === 'hare' ? 1 : 0, hop: c.z > 0 ? c.hop : 0 });
       return true;
     }
     const slack = () => (calm ? 7 : 1) * (1 + .6 * (D.night ?? 0));
@@ -1971,7 +1971,7 @@ CI.params = {
       }
       const s = Math.min(m, speed * h); if (m > 0) { c.x += dx / m * s; c.y += dy / m * s; }
       c.step += s * .9;
-      if (m - s < .05) { c.z = 0; return true; }
+      if (m - s < .05 && !(c.z > 0)) return true;
       return false;
     }
 
@@ -2052,7 +2052,7 @@ CI.params = {
     const paintBush = b => { const key = b.slots.map(s => s.n).join(''); if (key !== b.key) { b.key = key; b.p.show(b.slots.map(s => s.n)); } };
     function grow(b, h) {
       const cold = wintry('forest'), warm = sunny('forest'), most = TUNE.berries[warm ? 1 : 0];
-      b.p.leaf(Math.round((1 - (D.cold.forest ?? 0)) * 20) / 20);
+      b.p.leaf(Math.round((1 - (D.cold.forest ?? 0)) * 100) / 100);
       b.slots.forEach((s, i) => {
         if (cold) { if (s.n && Math.random() < h * 1.2) { s.t = 0; s.n = 0; } return; }
         if (i >= most && !s.n || s.t * s.q >= T3) return;
@@ -2100,13 +2100,12 @@ CI.params = {
           if (ring < M.HALF * 2.3 && !c.by && ['idle', 'go'].includes(c.state)) { const d = far(c, D.hit); if (was < d && ring >= d) flee(c, f, { x: D.hit[0], y: D.hit[1] }, c.kind !== 'hare'); }
           live(c, h, f);
           const q = ((c.want - c.face + Math.PI) % 6.28319 + 6.28319) % 6.28319 - Math.PI; c.face += q * Math.min(1, h * 9);
-          if (turning || !f.all.includes(c)) continue;
-          if (V.tier === 'far' && c.state !== 'caught' && (c.due = (c.due ?? Math.random() * .25) - dt) > 0) continue;
-          c.due = .25; S.fresh(c);
+          const e = Math.min(1, h * 16); c.nod += (c.bow - c.nod) * e; c.heel += (c.tilt - c.heel) * e;
+          if (!turning && f.all.includes(c)) S.fresh(c);
         }
-        W.pits[v].forEach((t, i) => { if (!t) return; const n = W.pits[v][i] = cold ? Math.max(0, t - h) : Math.max(0, t - h * 6), e = S.dug[v][i], o = (Math.ceil(n / TUNE.dug * 5) / 5).toFixed(1); if (e.o !== o) { e.o = o; e.style.display = n ? '' : 'none'; e.setAttribute('opacity', o); } });
+        W.pits[v].forEach((t, i) => { if (!t) return; const n = W.pits[v][i] = cold ? Math.max(0, t - h) : Math.max(0, t - h * 6), e = S.dug[v][i], o = (Math.ceil(n / TUNE.dug * 50) / 50).toFixed(2); if (e.o !== o) { e.o = o; e.style.display = n ? '' : 'none'; e.setAttribute('opacity', o); } });
       }
-      const ice = Math.round((D.cold.sea ?? 0) * 20) / 20; if (ice !== W.ice) { W.ice = ice; S.ice.style.display = ice ? '' : 'none'; S.ice.setAttribute('opacity', ice); }
+      const ice = Math.round((D.cold.sea ?? 0) * 100) / 100; if (ice !== W.ice) { W.ice = ice; S.ice.style.display = ice ? '' : 'none'; S.ice.setAttribute('opacity', ice); }
       for (const b of W.bushes) grow(b, h);
     };
     return W;
