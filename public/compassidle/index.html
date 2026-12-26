@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#5c4030">
-<meta name="build" content="0bef2b25ce0e">
+<meta name="build" content="913d26ea2230">
 <style>
 :root{color-scheme:dark;--safe:env(safe-area-inset-bottom)}
 *{box-sizing:border-box;min-width:0}
@@ -68,9 +68,19 @@ header{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:max-
 .z-far .mid,.z-far .near,.z-mid .near,.turning .seam,.light .mid,.light .near,.light .skip{display:none}
 .light{shape-rendering:optimizeSpeed}
 #box{position:relative;flex:none;height:calc(138px + var(--safe));padding-bottom:var(--safe);touch-action:none;background:#c99a62;border-top:9px solid #e2ba80;
-  box-shadow:0 -10px 22px #1c100a66;display:flex;justify-content:center;align-items:center}
-#box::before{content:"";position:absolute;inset:9px 14px calc(12px + var(--safe));border-radius:10px;background:#8a6038;box-shadow:inset 0 7px 0 #6f4b2b}
-#box.back::before{background:#a87a49}
+  box-shadow:0 -10px 22px #1c100a66;perspective:900px}
+.face{position:absolute;inset:0 0 var(--safe);display:flex;justify-content:center;align-items:center;transform-origin:50% 48%;backface-visibility:hidden;-webkit-backface-visibility:hidden;transition:transform .42s cubic-bezier(.5,.05,.3,1),visibility 0s .21s}
+.face::before{content:"";position:absolute;inset:9px 14px 12px;border-radius:10px;background:#8a6038;box-shadow:inset 0 7px 0 #6f4b2b}
+#omens{transform:rotateX(180deg);visibility:hidden}#omens::before{background:#4b372c;box-shadow:inset 0 7px 0 #36261e,inset 0 0 0 2px #7d6031}
+#box.turned #gods{transform:rotateX(-180deg);visibility:hidden}#box.turned #omens{transform:none;visibility:visible}
+#box.back .face::before{background:#a87a49}#box.back #omens::before{background:#6b5040}
+#flip{position:absolute;z-index:2;left:50%;top:-26px;transform:translateX(-50%);min-width:92px;height:36px;padding:0 14px 1px 11px;border:0;border-radius:9px 9px 7px 7px;background:#4b372c;color:#f6e6c8;box-shadow:0 3px 0 #2c1d15,inset 0 0 0 2px #a9812f;display:flex;align-items:center;justify-content:center;gap:7px;font:inherit;font-size:15px;font-weight:700;line-height:1;white-space:nowrap;cursor:pointer;touch-action:none}
+#flip::after{content:"";position:absolute;inset:-6px -10px}
+#flip svg{width:17px;height:17px;flex:none;overflow:visible}
+#flip:active{transform:translate(-50%,2px);box-shadow:0 1px 0 #2c1d15,inset 0 0 0 2px #a9812f}
+#flip:focus-visible{outline:3px solid #f6e6c8;outline-offset:2px}
+#box.turned #flip{background:#a77b4c;color:#fff6e4;box-shadow:0 3px 0 #6f4b2b,inset 0 0 0 2px #e2ba80}
+#box.open #flip{opacity:.35;pointer-events:none}
 .tray{position:relative;display:flex;align-items:flex-end}
 .tray p{position:absolute;left:0;right:0;top:3px;margin:0;text-align:center;font-size:13px;line-height:1;color:#ecd3a2;pointer-events:none}
 .tray+.tray{margin-left:6px;padding-left:6px;border-left:2px solid #6f4b2b}
@@ -83,9 +93,14 @@ header{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:max-
 #ghost svg{overflow:visible;width:1px;height:1px;display:block}
 #ghost.home{transition:transform .22s ease-out}
 [hidden]{display:none!important}
+#words{position:absolute;inset:34px 18px 14px;display:grid;grid-template-columns:repeat(3,minmax(0,124px));justify-content:center;align-items:stretch}
+#words .block{width:auto;height:auto;justify-content:center;gap:2px}#words .block+.block{border-left:2px solid #6b5040}
+#words b{display:flex;align-items:center;gap:5px;font-size:16px;line-height:1}#words .block svg{width:42px;flex:none}#words span{font-size:13px;font-weight:400;line-height:1.35;text-align:center;color:#ecd3a2}
+#promise{position:absolute;left:18px;right:18px;top:17px;margin:0;font-size:13px;line-height:1.2;text-align:center;color:#ecd3a2;pointer-events:none}
+#omens .block.said{pointer-events:none}#omens .block.said svg{opacity:.16;animation:none;filter:grayscale(1)}#omens .block.said span,#omens .block.said b{opacity:.55}
 @keyframes back{from{transform:translateY(26px);opacity:0}}
-@media(max-height:520px){#box{height:calc(104px + var(--safe))}#box .block{height:76px;font-size:14px}.block svg{width:44px}}
-@media(prefers-reduced-motion:reduce){.voice span{animation:show .32s both,dim 1.6s ease-in calc(var(--life) - 1.6s) forwards}.voice.gone span{animation:dim .7s forwards}.block:not(.away) svg{animation:none}#ghost.home{transition:none}#press::before{animation:none}}
+@media(max-height:520px){#box{height:calc(104px + var(--safe))}#box .block{height:76px;font-size:14px}.block svg{width:44px}#words{inset:27px 18px 14px;grid-template-columns:repeat(3,minmax(0,230px))}#words .block{height:auto;flex-direction:row;align-items:center;gap:10px}#words .block svg{width:36px}#words span{text-align:left}#promise{top:12px}}
+@media(prefers-reduced-motion:reduce){.voice span{animation:show .32s both,dim 1.6s ease-in calc(var(--life) - 1.6s) forwards}.voice.gone span{animation:dim .7s forwards}.block:not(.away) svg{animation:none}#ghost.home{transition:none}#press::before{animation:none}.face{transition:none}}
 </style>
 </head>
 <body>
@@ -100,7 +115,9 @@ header{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:max-
 </main>
 <div id="ask" role="dialog" aria-modal="true" aria-labelledby="ask-title" hidden><div><h2 id="ask-title"></h2><p id="ask-text"></p><div><button id="no" type="button"></button><button id="yes" type="button">重新開始</button></div></div></div>
 <section id="box" aria-label="木盒">
-<div class="tray" id="gifts"><p>空投</p></div><div class="tray" id="skies"><p>天候</p></div>
+<button id="flip" type="button" aria-pressed="false"></button>
+<div class="face" id="gods"><div class="tray" id="gifts"><p>空投</p></div><div class="tray" id="skies"><p>天候</p></div></div>
+<div class="face" id="omens"><div class="tray" id="words"></div><p id="promise" aria-live="polite"></p></div>
 </section>
 <div id="ghost" hidden><svg viewBox="0 0 1 1" id="ghost-art"></svg></div>
 <script>
@@ -166,6 +183,14 @@ CI.params = {
   pileCap: 40, pileRot: .05,
   glutEase: .9,
 
+  omenDays: { eclipse: 3, rainbow: 6, star: 3 },
+  stash: { wood: 3 },
+  starTrust: 1,
+  brace: .3,
+  vow: 20,
+  awe: 20,
+  breach: 2,
+
   fear: 35, hurt: 20,
   relief: 40, please: 25,
   mend: .5,
@@ -198,6 +223,7 @@ CI.params = {
     w.time *= k;
     for (const s of w.weather) s.until *= k;
     for (const b of w.boats) if (b.repairAt !== null) b.repairAt *= k;
+    if (w.omen?.on) w.omen.on.until *= k;
     return w;
   };
   let seen = null;
@@ -345,7 +371,7 @@ CI.params = {
       today: { need: null, heat: 1, lazy: 0, carried: 0, bought: { fish: 0, wood: 0, ore: 0 }, short: { fish: 0, wood: 0, ore: 0 }, poor: { fish: false, wood: false, ore: false }, idle: 0, hungry: false },
     };
     return {
-      day: 0, time: 0, seed, rng: seed | 0, nextMiracle: 1, nextPerson: id, villages, weather: [], deeds: [], era: firstEra(0), carvings: [],
+      day: 0, time: 0, seed, rng: seed | 0, nextMiracle: 1, nextPerson: id, villages, weather: [], deeds: [], era: firstEra(0), carvings: [], omen: { trust: 2, on: null },
       price: { fish: 1, wood: 1, ore: 1 }, offer: { fish: 0, wood: 0, ore: 0 }, sold: { fish: 0, wood: 0, ore: 0 },
       blame: {}, glut: {},
       faith: { love: 0, fear: 0, dependence: 0, face: 'forgotten', bloom: 0, statue: 0, work: 0, recent: 0, debt: 0, fled: 0, cause: null },
@@ -378,6 +404,7 @@ CI.params = {
     inherit(w, w.villages[v], p, emit, { last: true });
     const c = carve(w), f = w.faith, [love, fear] = P.legend[c.type];
     w.carvings = [...w.carvings ?? [], c].slice(-P.shelf); w.era = { ...firstEra(w.day), n: w.era.n + 1, legend: c.type };
+    if (w.omen) w.omen.trust = 1;
     Object.assign(f, { love, fear, recent: 0, fled: 0, cause: c.cause }); f.face = 'forgotten'; f.face = faceOf(f);
     emit('era-turned', null, { village: v }); emit('legend-carved', c.cause, { village: c.village ?? v, legend: c.type });
     return { world: w, events };
@@ -425,6 +452,29 @@ CI.params = {
     return p;
   }
 
+  const OMENS = Object.keys(P.omenDays), believes = (w, i) => w.omen.trust === 2 || w.omen.trust === 1 && i % 2 === 1;
+  const dread = (w, id) => { const o = w.omen.on; return !!o && (o.kind === 'eclipse' || o.kind === 'star' && o.guess[id] === 'bad'); }, heeds = (w, id, i) => dread(w, id) && believes(w, i);
+  function guess(w, id) {
+    const v = w.villages[id], f = w.faith, hard = v.today.hungry || find(w, 'winter', id) || id === 'sea' && find(w, 'storm', 'sea');
+    return hard ? 'good' : f.fear >= P.awe && f.fear > f.love ? 'bad' : f.love >= P.awe ? 'good' : 'none';
+  }
+  function foretell(world, kind = 'eclipse') {
+    if (world.omen.on || !OMENS.includes(kind)) return { world, events: [] };
+    const w = copy(world), id = `${kind}-${w.nextMiracle++}`, events = [], emit = (type, cause, data) => events.push({ type, cause, time: w.time, ...data });
+    w.omen.on = { id, kind, until: w.time + P.omenDays[kind] * P.daySeconds, ...(kind === 'star' && { guess: Object.fromEntries(VID.map(v => [v, guess(w, v)])) }) };
+    emit('omen-began', id, { omen: kind, trust: w.omen.trust, ...(kind === 'star' && { guess: w.omen.on.guess }) }); moveBoats(w, emit);
+    return { world: w, events };
+  }
+  const vowed = w => w.omen.on?.kind === 'rainbow' ? Math.max(0, Math.min(P.omenDays.rainbow, Math.floor(P.omenDays.rainbow - (w.omen.on.until - w.time) / P.daySeconds + 1e-9))) : 0;
+  function settleOmen(w, how, emit, by) {
+    const { id, kind, guess } = w.omen.on, was = w.omen.trust, f = w.faith, days = vowed(w), moved = kind === 'rainbow' && how === 'kept' && f.fear >= P.awe; w.omen.on = null;
+    w.omen.trust = how === 'broken' ? 0 : how === 'failed' ? Math.max(0, was - 1) : Math.max(was, Math.min(kind === 'star' ? P.starTrust : 2, was + 1));
+    if (moved) believe(f, P.vow, 0);
+    emit(`omen-${how}`, id, { omen: kind, was, trust: w.omen.trust, ...(by && { by }), ...(guess && { guess }), ...(kind === 'rainbow' && { days, moved }) });
+  }
+  const prepared = (w, id) => { const v = w.villages[id].people, s = w.weather.filter(s => s.ready && (s.kind === 'storm' ? id === 'sea' : s.corner === id)); return dread(w, id) ? v.filter((_, i) => heeds(w, id, i)).length / v.length : Math.max(0, ...s.map(s => s.ready)); };
+  const kept = (w, b) => { if (!dread(w, 'sea')) return false; const v = w.villages.sea, i = jobs(v).map((j, i) => j.job === 'craft' ? i : -1).filter(i => i >= 0)[b * P.boatCrew]; return i !== undefined && heeds(w, 'sea', i); };
+
   const beds = v => v.houses.length * P.bedsPerHouse;
   const stage = (v, i) => v.people[i].daysHere < P.guestDays ? 'guest' : v.people[i].daysHere < P.settleDays || i >= beds(v) ? 'neighbor' : 'own';
   const cartSeats = m => { const s = []; if (m >= 2) for (let k = 0; m - k > P.perCart * k; k++) s.push(k ? (P.perCart + 1) * k : 1); return s; };
@@ -444,6 +494,7 @@ CI.params = {
   }
   const canPlace = m => !!target(m);
   const find = (w, kind, v) => w.weather.find(s => s.kind === kind && s.corner === v), over = v => sum(GOODS.map(g => v.gift[g])) > .5;
+  const chill = (w, v) => { const s = find(w, 'winter', v); return s ? P.winterHeat * (1 - P.brace * (s.ready ?? 0)) : 1; };
   const pct = n => Math.min(100, Math.max(0, n)), believe = (f, love, fear) => { f.love = pct(f.love + love); f.fear = pct(f.fear + fear); };
 
   function applyMiracle(world, m) {
@@ -456,9 +507,12 @@ CI.params = {
     const k = P.numb ** f.recent * (f.face === 'true' ? P.echo : 1) * (debut ? P.debut : 1), fresh = 1 - f.dependence / 100;
     f.recent++; f.cause = cause;
     const stop = kind => { const s = find(w, kind, v.id); if (s) { w.weather.splice(w.weather.indexOf(s), 1); emit(`${kind}-ended`, { early: true, was: s.id }); } return !!s; };
+    const ready = v.people.filter((_, i) => heeds(w, v.id, i)).length / v.people.length;
+    const vow = w.omen.on?.kind === 'rainbow' && doom(m.kind) ? P.breach : 1;
     const start = (kind, days) => {
-      const again = find(w, kind, v.id), until = w.time + days * P.daySeconds;
-      if (again) Object.assign(again, { id: cause, until }); else w.weather.push({ id: cause, kind, corner: v.id, until });
+      const again = find(w, kind, v.id), until = w.time + days * P.daySeconds, s = again ?? { id: cause, kind, corner: v.id, until };
+      if (again) Object.assign(again, { id: cause, until }); else w.weather.push(s);
+      if (ready && doom(kind)) s.ready = ready; else delete s.ready;
       emit(`${kind}-${again ? 'extended' : 'began'}`);
       return !again;
     };
@@ -468,7 +522,7 @@ CI.params = {
       const g = m.kind === 'storm' ? 'fish' : 'wood';
       stop('warm'); start(m.kind, m.kind === 'storm' ? P.stormDays : P.winterDays);
       w.blame[g] = { cause, calm: w.blame[g]?.calm ?? w.price[g] };
-      believe(f, -P.hurt * k, P.fear * k); f.debt = P.hurt * k;
+      believe(f, -P.hurt * k * vow, P.fear * k); f.debt = P.hurt * k * vow;
       recall(w, cause, m.kind, v, false, null);
       if (m.kind === 'storm') wreck(w, cause, emit);
     } else if (m.kind === 'warm') {
@@ -485,6 +539,8 @@ CI.params = {
       recall(w, cause, m.kind, v, lack, lack ? w.blame[g]?.cause : null);
       emit('gift-landed', { good: g, amount: n });
     }
+    { const o = w.omen.on, how = !o ? null : o.kind === 'star' ? 'kept' : !doom(m.kind) ? null : o.kind === 'rainbow' ? 'broken' : 'kept';
+      if (how) { settleOmen(w, how, (type, of, data) => events.push({ type, cause: of, time: w.time, ...data }), cause); moveBoats(w, (type, _, data) => emit(type, data)); } }
     if (debut) {
       const how = judge(w.era.legend, m.kind), c = w.carvings?.at(-1);
       w.era.proof = { how, day: w.day, kind: m.kind }; if (c) c.proof = how; f.face = faceOf(f);
@@ -510,17 +566,17 @@ CI.params = {
     const fair = !find(w, 'storm', 'sea') && w.villages.sea.today.idle <= .6, why = w.blame.fish?.cause ?? null;
     w.boats.forEach((b, i) => {
       b.crewed = i < n;
-      const go = b.crewed && fair && b.mast !== 'broken';
+      const go = b.crewed && fair && b.mast !== 'broken' && !kept(w, i);
       if (go === b.out) return;
       b.out = go;
-      if (!go) return emit('boat-idle', why ?? w.glut.fish?.cause ?? null, { boat: b.id });
+      if (!go) return emit('boat-idle', (dread(w, 'sea') ? w.omen.on.id : null) ?? why ?? w.glut.fish?.cause ?? null, { boat: b.id });
       emit(b.sailed ? 'boat-freed' : 'boat-launched', b.sailed ? why ?? b.cause : null, { boat: b.id });
       b.sailed = true;
     });
   }
 
   function settle(w, emit) {
-    const day = ++w.day, V = VID.map(v => w.villages[v]), storm = !!find(w, 'storm', 'sea'), f = w.faith, tyrant = f.face === 'tyrant';
+    const day = ++w.day, V = VID.map(v => w.villages[v]), storm = find(w, 'storm', 'sea'), f = w.faith, tyrant = f.face === 'tyrant';
     const hoard = tyrant ? P.hoardDays : P.keepDays, lazy = P.lazy * f.dependence / 100;
     const offer = {}, want = {}, need = {}, had = {};
     for (const v of V) {
@@ -529,11 +585,11 @@ CI.params = {
       had[v.id] = carts.length;
       const hauler = sum(carts.map(k => rest[k])), spec = sum(rest.filter((_, k) => !carts.includes(k))), warm = find(w, 'warm', v.id) ? P.harvest : 1, food = P.gatherFood * sum(mine) * warm;
       for (const _ of mine) { if (random(w) < P.gatherWood) v.stock.wood++; if (random(w) < P.gatherOre) v.stock.ore++; }
-      const out = P.craft * spec * (warm * (tyrant ? P.zeal : 1) * (1 - lazy)) * (storm && v.id === 'sea' ? 0 : 1);
+      const out = P.craft * spec * (warm * (tyrant ? P.zeal : 1) * (1 - lazy)) * (storm && v.id === 'sea' ? P.brace * (storm.ready ?? 0) : 1);
       const room = Math.max(0, P.storeCap + (own === 'fish' ? P.keepDays * n : 0) - v.stock[own]), made = Math.min(out, room);
       v.stock.fish += food; v.stock[own] += made;
       const upkeep = sum(v.houses.map(h => P.upkeep[h.level])) / 2;
-      const nd = need[v.id] = { fish: n, wood: n * P.heat * (find(w, 'winter', v.id) ? P.winterHeat : 1) + upkeep, ore: sum(eff) * P.wear + upkeep }, fleet = crews(v, rest.filter((x, k) => x > 0 && !carts.includes(k)).length);
+      const nd = need[v.id] = { fish: n, wood: n * P.heat * chill(w, v.id) + upkeep, ore: sum(eff) * P.wear + upkeep }, fleet = crews(v, rest.filter((x, k) => x > 0 && !carts.includes(k)).length);
       nd.wood += fleet * P.boatWood; nd.ore += fleet * P.boatOre;
       v.today = { need: nd, heat: 1, lazy, carried: 0, bought: { fish: 0, wood: 0, ore: 0 }, short: { fish: 0, wood: 0, ore: 0 }, poor: { fish: false, wood: false, ore: false }, idle: out ? 1 - made / out : 0, hungry: false };
 
@@ -548,6 +604,7 @@ CI.params = {
       }
 
       const keep = Object.fromEntries(GOODS.map(g => [g, hoard * nd[g]]));
+      if (dread(w, v.id)) { const trust = v.people.filter((_, i) => heeds(w, v.id, i)).length; for (const g in P.stash) if (g !== own) keep[g] += P.stash[g] * trust; }
       offer[v.id] = Math.min(P.haul * hauler, Math.max(0, v.stock[own] - keep[own] - (own === 'wood' ? logs(w, v) : 0))) * Math.min(1, (w.price[own] - P.priceMin) / (P.fullOffer - P.priceMin));
       const d = want[v.id] = {};
       let purse = v.gold;
@@ -587,7 +644,7 @@ CI.params = {
       for (const g of GOODS) {
         const x = Math.min(v.stock[g], nd[g]);
         if (x < nd[g] - 1e-6) { if (g === 'fish') hungry = true; else unpaid = true; }
-        if (g === 'wood') { v.today.heat = nd.wood ? x / nd.wood : 1; cold = !!winter && x < nd.wood - 1e-6 && v.stock.wood < n * P.heat * P.winterHeat * P.freeze; }
+        if (g === 'wood') { v.today.heat = nd.wood ? x / nd.wood : 1; cold = !!winter && x < nd.wood - 1e-6 && v.stock.wood < n * P.heat * chill(w, v.id) * P.freeze; }
         v.stock[g] -= x;
       }
       v.today.hungry = hungry;
@@ -664,7 +721,7 @@ CI.params = {
   const laid = (w, v) => Math.min(1, v.pyre / (party(w, v) * P.feastWood));
   function use(w, v) {
     const n = v.people.length, upkeep = sum(v.houses.map(h => P.upkeep[h.level])) / 2, fleet = crews(v, jobs(v).filter(j => j.job === 'craft').length);
-    return { fish: n, wood: n * P.heat * (find(w, 'winter', v.id) ? P.winterHeat : 1) + upkeep + fleet * P.boatWood, ore: sum(v.people.map((_, i) => work(stage(v, i)))) * P.wear + upkeep + fleet * P.boatOre };
+    return { fish: n, wood: n * P.heat * chill(w, v.id) + upkeep + fleet * P.boatWood, ore: sum(v.people.map((_, i) => work(stage(v, i)))) * P.wear + upkeep + fleet * P.boatOre };
   }
   function adopt(w) {
     for (const v of Object.values(w.villages)) {
@@ -673,6 +730,8 @@ CI.params = {
     }
     if (!w.era) { w.era = { ...firstEra(w.day), deeds: null }; for (const v of Object.values(w.villages)) for (const p of v.people) p.gen = 0; }
     w.carvings = (w.carvings ?? []).slice(-P.shelf); w.era.deeds ??= w.era.n ? [] : recollect(w); w.era.legend ??= null; w.era.proof ??= null;
+    w.omen ??= { trust: w.era.n ? 1 : 2, on: null };
+    if (w.omen.on) w.omen.on.kind ??= 'eclipse';
     if (w.deeds && w.villages.sea.pyre !== undefined) return false;
     w.deeds ??= [];
     for (const v of Object.values(w.villages)) {
@@ -717,7 +776,7 @@ CI.params = {
   }
 
   const DAY = P.daySeconds;
-  const next = w => Math.min((w.day + 1) * DAY, ...w.weather.map(s => s.until), ...w.boats.map(b => b.repairAt ?? Infinity));
+  const next = w => Math.min((w.day + 1) * DAY, w.omen.on?.until ?? Infinity, ...w.weather.map(s => s.until), ...w.boats.map(b => b.repairAt ?? Infinity));
   function stepTime(world, seconds) {
     const end = world.time + seconds;
     if (next(world) > end) { world.time = end; return { world, events: [] }; }
@@ -726,6 +785,7 @@ CI.params = {
       w.time = t;
       if (t === (w.day + 1) * DAY) settle(w, emit);
       for (const b of w.boats) if (b.repairAt !== null && t >= b.repairAt) { Object.assign(b, { mast: 'mended', repairAt: null }); emit('mast-mended', b.cause, { boat: b.id }); }
+      if (w.omen.on && t >= w.omen.on.until) settleOmen(w, w.omen.on.kind === 'rainbow' ? 'kept' : 'failed', emit);
       const done = w.weather.filter(s => t >= s.until);
       w.weather = w.weather.filter(s => t < s.until);
       for (const s of done) emit(`${s.kind}-ended`, s.id, { village: s.corner });
@@ -736,7 +796,7 @@ CI.params = {
   }
   const stepDay = world => stepTime(world, (world.day + 1) * DAY - world.time);
 
-  CI.engine = { createWorld, target, canPlace, KINDS, DROPS, over, gloom, laid, use, adopt, faceOf, applyMiracle, stepTime, stepDay, turnEra, carve, touched, doom, elder, elders, eraDay, leaver, jobs, beds, VID, GOODS, OWN };
+  CI.engine = { foretell, OMENS, believes, dread, heeds, guess, vowed, prepared, kept, chill, createWorld, target, canPlace, KINDS, DROPS, over, gloom, laid, use, adopt, faceOf, applyMiracle, stepTime, stepDay, turnEra, carve, touched, doom, elder, elders, eraDay, leaver, jobs, beds, VID, GOODS, OWN };
 })();
 </script>
 <script>
@@ -755,8 +815,11 @@ CI.params = {
   const BED = new Set(['隔壁打呼，我還以為是浪。', '木屋半夜嘎一聲，大家都假裝睡著了。', '肚子比我先醒。', '新屋子還有木頭味。', '包袱先不拆。萬一呢。', '他走了以後，屋子變大了。', '隔壁的火好亮。我們多久沒升了？', '這場雪，是在氣我們嗎？', '海在吼。船繩綁了沒？', '桅杆斷的那一聲，我還聽得到。',
     '那場風浪以後，我聽到風就數船。', '那場雪以後，我睡覺都穿著鞋。', '上面真的有人嗎？', '小聲點，祂會聽見。', '祂今天也在看吧。真好。', '剛才大家都抬頭。沒有人說話。']);
   const STARS = new Set(['上面真的有人嗎？', '有一顆一直沒動。它是不是也在看我。', '你也睡不著？', '嗯。那顆還在。', '水裡也有一片。腳不敢伸進去。', '草濕濕的。不想起來。', '坐高一點，好像就近一點。', '老家看到的，也是這幾顆。']);
-  const SUNLIT = new Set(['今天的太陽，好像只照我們。', '今天什麼都長得特別快。', '隔壁好亮。我們這邊普通。', '今天不做事，說不定也會有。', '烤魚要翻三次，第四次就焦了。', '鴨子看我，我看鴨子。', '草帽好用，打瞌睡沒人發現。', '隔壁在煮東西。不去，他們會叫我洗碗。', '新來的那個，還在認路。', '柴越架越高了，我假裝沒在等。', '倉庫滿到得側身走。']);
+  const SUNLIT = new Set(['今天的太陽，好像只照我們。', '今天什麼都長得特別快。', '隔壁好亮。我們這邊普通。', '今天不做事，說不定也會有。', '烤魚要翻三次，第四次就焦了。', '鴨子看我，我看鴨子。', '草帽好用，打瞌睡沒人發現。', '隔壁在煮東西。不去，他們會叫我洗碗。', '新來的那個，還在認路。', '柴越架越高了，我假裝沒在等。', '倉庫滿到得側身走。', '中午怎麼要點燈。', '他們在收東西。我看天氣好好的。', '又是那塊黑木盤。今天做什麼好？', '船白收了三天。海平得像盤子。']);
   const fits = (say, c) => c.stars ? STARS.has(say) && !(c.stars.pair && say === '上面真的有人嗎？') : c.place === 'bed' ? c.hour === 'deep' && BED.has(say) : !(c.hour === 'deep' && SUNLIT.has(say));
+
+  const said = (c, kind) => c.w.omen.on?.kind === kind && c.mind.omen, warned = c => said(c, 'eclipse'), came = (c, end, kind = 'eclipse') => { const o = c.mind.omen; return local(c) && !c.w.omen.on && o?.end === end && (o.kind ?? 'eclipse') === kind && since(c, o.over) <= 12 && c.days >= since(c, o.day); };
+  const guessed = c => said(c, 'star') && c.w.omen.on.guess[c.id], there = c => c.days >= since(c, c.mind.omen.day), hard = c => hungry(c) || cold(c) || c.id === 'sea' && stormy(c), bane = o => /^(storm|winter)/.test(o.by ?? '');
 
   const heard = (c, type) => local(c) && c.w.era.legend === type && !c.w.era.proof && since(c, c.w.era.began) <= P.taleDays * 2, seen = (c, how, type) => local(c) && c.w.era.proof?.how === how && (!type || c.w.era.legend === type) && since(c, c.w.era.proof.day) <= P.taleDays, relic = c => c.w.carvings.at(-1);
 
@@ -797,7 +860,7 @@ CI.params = {
     [3, '花我挑過了，最好的那朵放前面。', c => c.load === 'flower', '-'],
     [3, '剛才大家都抬頭。沒有人說話。', c => { const h = c.mind.hit; return !!h && h.v === c.id && home(c) && c.mind.t - h.t > 50 && c.mind.t - h.t < 300 && since(c, h.day) <= 1 && c.days >= since(c, h.day); }, 'up'],
     [3, '數了三次，船都在。再數一次。', c => c.id === 'sea' && local(c) && home(c) && stormy(c) && c.ashore && crewed(c).length > 0, 'sea'],
-    [3, '魚在海裡，我在岸上。今天換牠們放假。', c => c.id === 'sea' && stormy(c) && c.job === 'craft' && home(c) && c.place !== 'boat', 'sea'],
+    [3, '魚在海裡，我在岸上。今天換牠們放假。', c => c.id === 'sea' && stormy(c) && !c.w.weather.some(s => s.ready) && c.job === 'craft' && home(c) && c.place !== 'boat', 'sea'],
     [3, '烏雲只停在海上。它是不是有地址？', c => c.id !== 'sea' && stormy(c), 'sea'],
     [3, '昨天還沒有雪。對吧？', c => cold(c) && home(c) && c.mind.began[c.id] === c.day && c.days >= 1, 'up'],
     [3, '柴一根一根數，越數越少。', c => cold(c) && home(c) && c.v.stock.wood < E.use(c.w, c.v).wood * 2, 'store'],
@@ -830,6 +893,33 @@ CI.params = {
     [2, '天上的樹，是誰砍的？', c => c.id === 'forest' && local(c) && !!c.w.glut.wood, 'up'],
     [2, '山還沒挖完，天上先挖完了。', c => c.id === 'mine' && local(c) && !!c.w.glut.ore, 'up'],
     [2, '那陣子走的人，我還替他留著碗。', c => { const d = c.mind.grief[c.id]; return d !== undefined && since(c, d) >= 1 && since(c, d) <= P.taleDays && c.days >= since(c, d); }, 'gate'],
+    [3, '中午怎麼要點燈。', c => home(c) && !!warned(c) && c.mind.omen.light && since(c, c.mind.omen.day) <= 1 && c.days >= since(c, c.mind.omen.day), 'temple'],
+    [3, '船先收起來。祂說有事要來。', c => c.id === 'sea' && local(c) && home(c) && E.dread(c.w, 'sea') && c.trusts && c.ashore && crewed(c).length > 0, 'sea'],
+    [3, '柴多搬幾趟。天上那塊還掛著。', c => c.id !== 'forest' && local(c) && home(c) && !!warned(c) && c.trusts, 'store'],
+    [2, '他們在收東西。我看天氣好好的。', c => local(c) && home(c) && !!warned(c) && c.w.omen.trust === 1 && !c.trusts && !c.w.weather.length, '-'],
+    [2, '又是那塊黑木盤。今天做什麼好？', c => home(c) && !!warned(c) && c.w.omen.trust === 0, 'temple'],
+    [3, '祂說會來，真的來了。', c => came(c, 'kept'), 'up'],
+    [3, '還好先存了柴。', c => local(c) && home(c) && c.trusts && c.w.weather.some(s => s.kind === 'winter' && s.corner === c.id && s.ready > .4) && !hungry(c) && c.v.today.heat > .999, 'store'],
+    [3, '天黑了一下，什麼也沒來。', c => came(c, 'failed'), 'up'],
+    [2, '船白收了三天。海平得像盤子。', c => c.id === 'sea' && home(c) && came(c, 'failed') && since(c, c.mind.omen.over) <= 6 && c.mind.omen.trust > 0 && !stormy(c) && crewed(c).length > 0, 'sea'],
+    [3, '祂答應了。這幾天可以睡好一點。', c => home(c) && local(c) && !!said(c, 'rainbow') && c.trusts && there(c) && !c.w.weather.length, 'up'],
+    [3, '顏色少一道，花苞就多一個。', c => local(c) && home(c) && !!said(c, 'rainbow') && E.vowed(c.w) >= 1, 'temple'],
+    [2, '隔著它看，隔壁的屋子是紫色的。', c => home(c) && !!said(c, 'rainbow') && c.tinted && c.still && !c.night, 'arch', c => !!said(c, 'rainbow')],
+    [2, '答應歸答應，柴我還是留著。', c => c.id !== 'forest' && local(c) && home(c) && !!said(c, 'rainbow') && c.w.omen.trust === 1 && !c.trusts, 'store'],
+    [2, '好看是好看。我不信。', c => home(c) && !!said(c, 'rainbow') && c.w.omen.trust === 0, 'up'],
+    [3, '祂說會平安，就真的平安。', c => came(c, 'kept', 'rainbow'), 'up'],
+    [3, '花開了。原來祂也會守約。', c => came(c, 'kept', 'rainbow') && home(c) && !!c.mind.omen.moved && c.bloomed, 'temple'],
+    [3, '祂才剛答應的。天上就碎了。', c => came(c, 'broken', 'rainbow') && since(c, c.mind.omen.over) <= 6, 'up'],
+    [2, '以後天上掛什麼，我都不抬頭。', c => came(c, 'broken', 'rainbow') && c.w.omen.trust === 0, '-'],
+    [3, '掉在神廟上了。是好事還是壞事？', c => local(c) && home(c) && guessed(c) === 'none' && there(c), 'temple'],
+    [3, '祂看到我們了吧。再撐一下。', c => local(c) && home(c) && guessed(c) === 'good' && c.trusts && hard(c), 'temple'],
+    [3, '一定是好事。我連桌子都擦了。', c => local(c) && home(c) && guessed(c) === 'good' && c.trusts && !hard(c), 'temple'],
+    [3, '亮成那樣，祂是不是又要生氣了。', c => local(c) && home(c) && guessed(c) === 'bad' && c.trusts, 'temple'],
+    [2, '不就是一顆木頭星星。', c => local(c) && home(c) && !!said(c, 'star') && !c.trusts, 'temple'],
+    [3, '星星說的，原來是這個。', c => came(c, 'kept', 'star') && since(c, c.mind.omen.over) <= 4, 'up'],
+    [3, '還以為是好事。桌子白擦了。', c => came(c, 'kept', 'star') && bane(c.mind.omen) && c.mind.omen.guess?.[c.id] === 'good', 'up'],
+    [3, '白擔心了。原來是好事。', c => came(c, 'kept', 'star') && !bane(c.mind.omen) && c.mind.omen.guess?.[c.id] === 'bad', 'up'],
+    [3, '星星熄了。什麼事也沒有。', c => came(c, 'failed', 'star'), 'temple'],
     [2, '聽說祂以前救過我們。', c => heard(c, 'love'), 'carving'],
     [2, '木刻上堆得比屋頂還高。我只信一半。', c => heard(c, 'love') && relic(c).kind !== 'warm', 'carving'],
     [2, '木刻上的花比屋子還高。我只信一半。', c => heard(c, 'love') && relic(c).kind === 'warm', 'carving'],
@@ -866,7 +956,7 @@ CI.params = {
     [2, '草濕濕的。不想起來。', c => !!c.stars && !c.stars.pair && c.id === 'forest'],
     [2, '坐高一點，好像就近一點。', c => !!c.stars && !c.stars.pair && c.id === 'mine'],
     [2, '老家看到的，也是這幾顆。', c => !!c.stars && !c.stars.pair && c.stage !== 'own'],
-  ].map(([level, say, when, see]) => ({ level, say, when: c => fits(say, c) && when(c), see, deed: !!see, reply: say === '你也睡不著？' ? 6.5 : undefined }));
+  ].map(([level, say, when, see, hold]) => ({ level, say, hold, when: c => fits(say, c) && when(c), see, deed: !!see, reply: say === '你也睡不著？' ? 6.5 : undefined }));
 
   const PARTING = {
     bye: {
@@ -897,7 +987,7 @@ CI.params = {
     way: ['慢慢走，不趕。', '這條路，走了一輩子。'],
     end: ['我是最後一個了。'], here: ['你回來了。'],
     tool: ['他的工具，握的地方磨得好亮。', '他的工具，比看起來重。'], start: ['今天開始，換我來。', '他走過的路，我會走。'],
-    roof: ['有料了。先修這間。', '這間換我敲。'], boat: ['換塊板子，船才敢開。'], awake: ['睡不著。出去坐坐。'],
+    roof: ['有料了。先修這間。', '這間換我敲。'], boat: ['換塊板子，船才敢開。'], awake: ['睡不著。出去坐坐。'], meteor: ['一直沒動的那顆，動了。'], twins: ['後面還跟著兩顆小的。怕走丟吧。'],
   };
   Object.assign(CUES, { held: ['跟木刻上一樣。'], broken: ['跟木刻上不一樣。'], bad: ['先來的是壞的那一半。'], good: ['先來的是好的那一半。'], first: ['上面有人。真的有人。'] });
   const TEN = '一兩三四五六七八九十', many = n => n > 10 ? '十幾' : TEN[n - 1], THING = { 'drop-fish': '魚', 'drop-wood': '木頭', 'drop-ore': '石頭' };
@@ -917,7 +1007,7 @@ CI.params = {
     const f = w.faith, out = new Map(), big = E.VID.map(v => w.villages[v]).reduce((a, b) => b.people.length > a.people.length ? b : a);
     for (const id of E.VID) {
       const v = w.villages[id], n = v.people.length, winter = w.weather.some(s => s.kind === 'winter' && s.corner === id);
-      const starving = v.today.hungry && v.stock.fish < n, freezing = winter && v.today.heat < 1 && v.stock.wood < n * P.heat * P.winterHeat * P.freeze;
+      const starving = v.today.hungry && v.stock.fish < n, freezing = winter && v.today.heat < 1 && v.stock.wood < n * P.heat * E.chill(w, id) * P.freeze;
       if (n > 1 && (starving || freezing) && v.badDays >= (f.face === 'true' ? P.firmDays : P.badDays) - 1) { const p = E.leaver(w, v); if (p) out.set(p.id, { v: id, kind: freezing ? 'cold' : 'hunger' }); }
     }
     const run = E.leaver(w, big); if (run && f.face === 'tyrant' && f.fled >= P.fleeDays - 1 && big.people.length > 3 && !out.has(run.id)) out.set(run.id, { v: big.id, kind: 'fear' });
@@ -934,7 +1024,7 @@ CI.params = {
     for (const key in mind.wait) {
       const id = +key, p = mind.wait[key], v = w.villages[p.v]; if (plan.has(id)) continue;
       delete mind.wait[key]; mind.byes = mind.byes.filter(b => b.id !== id);
-      const safe = p.kind === 'fear' ? w.faith.face !== 'tyrant' : p.kind === 'cold' ? !w.weather.some(s => s.kind === 'winter' && s.corner === p.v) || v.stock.wood >= v.people.length * P.heat * P.winterHeat : v.stock.fish >= v.people.length;
+      const safe = p.kind === 'fear' ? w.faith.face !== 'tyrant' : p.kind === 'cold' ? !w.weather.some(s => s.kind === 'winter' && s.corner === p.v) || v.stock.wood >= v.people.length * P.heat * E.chill(w, p.v) : v.stock.fish >= v.people.length;
       if (safe && v.people.some(q => q.id === id)) part(mind, 'ease', [p.kind], { person: id, village: p.v }, w);
     }
   }
@@ -944,7 +1034,7 @@ CI.params = {
   const gap = () => { const r = Math.random(); return r < .2 ? span(3.5, 6) : r < .85 ? span(12, 24) : span(26, 40); };
   const RISE = 1.6, stay = say => 3 + say.length * .18 + RISE;
 
-  const createMind = old => ({ t: 0, said: {}, left: {}, mercy: {}, snow: {}, past: {}, began: {}, grief: {}, wait: {}, byes: [], told: {}, passing: {}, hit: null, lap: 0, night: null, ...old });
+  const createMind = old => ({ t: 0, said: {}, left: {}, mercy: {}, snow: {}, past: {}, began: {}, grief: {}, wait: {}, byes: [], told: {}, passing: {}, hit: null, omen: null, lap: 0, night: null, ...old });
   function remember(mind, events, before, w) {
     for (const e of events) {
       const day = Math.floor(e.time / P.daySeconds + 1e-9), v = e.village;
@@ -955,6 +1045,8 @@ CI.params = {
       if (/^person-(left|moved)$/.test(e.type) && e.cause) { mind.grief[v] = day; if (/^winter/.test(e.cause)) mind.snow[v] = day; }
       if (/^(storm|winter)-ended$/.test(e.type) && e.early) mind.mercy[v] = day;
       if (/^(storm|winter)-(began|extended)$/.test(e.type)) mind.hit = { v, day, t: mind.t };
+      if (e.type === 'omen-began') mind.omen = { kind: e.omen, day, trust: e.trust, light: false, ...(e.guess && { guess: e.guess }) };
+      if (/^omen-(kept|failed|broken)$/.test(e.type) && mind.omen) Object.assign(mind.omen, { end: e.type.slice(5), over: day, ...(e.by && { by: e.by }), ...(e.moved && { moved: true }) });
       if (e.type === 'winter-began' && !w.deeds.some(d => d.kind === 'winter' && d.village === v && d.cause !== e.cause && day - d.day <= P.winterDays + 1)) mind.began[v] = day;
     }
     for (const d of w.deeds) { const k = `${d.kind}/${d.village}`; if (!(mind.past[k] >= d.day)) mind.past[k] = d.day; }
@@ -1806,6 +1898,9 @@ CI.params = {
   const FACE = { storm: ['#4d7f93', '#3a6274', '#7fb2c0'], winter: ['#a9c0cf', '#8aa4b6', '#e9f1f5'], warm: ['#d2764b', '#ab5a37', '#f0aa7c'],
     'drop-fish': ['#c0935f', '#9c7345', '#d9b27c'], 'drop-wood': ['#8a5f3c', '#6d4a2d', '#a97a50'], 'drop-ore': ['#848c96', '#69717b', '#a5adb6'] };
   const blockArt = (s, kind = 'storm') => {
+    if (kind === 'rainbow') return `<g transform="translate(0 ${f1(4.5 * s)})">${CI.pieces.rainArt(16.5 * s)}</g>`;
+    if (kind === 'star') return `<g transform="translate(0 ${f1(-8.2 * s)})">${CI.pieces.starArt(15.6 * s)}</g>`;
+    if (kind === 'eclipse') return `<g transform="translate(0 ${f1(-8.6 * s)})">${CI.pieces.discArt(15.4 * s)}</g>`;
     const q = (x, y, z) => { const R = Math.SQRT1_2; return f1(s * (x - y) * R) + ',' + f1(s * (.5 * (x + y) * R - .866 * z)); };
     const P = (a, f, w = 1.6) => `<polygon points="${a.map(p => q(...p)).join(' ')}" fill="${f}" stroke="${f}" stroke-width="${w}" stroke-linejoin="round"/>`;
     const gold = kind === 'warm' ? '#ffdf83' : kind === 'winter' ? '#c98f1c' : C.gold;
@@ -1929,6 +2024,7 @@ CI.params = {
     S.zone = el('g', {}, S.marks); S.zones = {};
     const area = (id, ...parts) => { const g = S.zones[id] = el('g', {}, S.zone); g.style.display = 'none'; for (const [tag, o] of parts) el(tag, o, g); };
     area('storm', ['path', { d: seaD, fill: '#ffe9a6', opacity: .5 }], ['path', { d: curve(M.SHORE), stroke: C.gold, 'stroke-width': 3, fill: 'none' }]);
+    area('all', ['rect', { x: 3 - H, y: 3 - H, width: SIDE - 6, height: SIDE - 6, rx: 14, fill: '#ffe9a6', 'fill-opacity': .36, stroke: C.gold, 'stroke-width': 5 }]);
     for (const v of VID) {
       const [x, y] = M.square(v), [cx, cy] = M.villages[v].c;
       area('corner-' + v, ['rect', { x: x + 3, y: y + 3, width: H - 6, height: H - 6, rx: 14, fill: '#ffe9a6', 'fill-opacity': .42, stroke: C.gold, 'stroke-width': 4 }]);
@@ -2046,6 +2142,7 @@ CI.params = {
     };
     S.twinkle = (t, k) => { S.stars.fade(Math.round(k * 25) / 25); if (k > 0) { if (S.stars.tier !== V.tier) { S.stars.tier = V.tier; S.stars.turn(); } S.stars.twinkle(t); } };
     S.mending = {};
+    S.add = p => { put(p); if (S.fresh) S.fresh(p); return p; };
     S.tool = (kind, x, y) => { const p = put(new Prop(S.pieces, x, y, ART.tool(kind))); p.bias = 1; S.fresh(p); return p; };
     S.ladder = (x, y) => { const p = put(new Prop(S.pieces, x, y, ART.ladder())); p.bias = .2; S.fresh(p); return p; };
     const layers = days => Math.max(0, Math.min(5, Math.ceil(days - .3)));
@@ -2079,7 +2176,8 @@ CI.params = {
         });
         S.lights[v] = Math.ceil(Math.min(lived, a.houses.length) * a.today.heat - .15); S.lamps(v, a.houses.length);
         const use = CI.engine.use(world, a);
-        S.store[v].set(Object.fromEntries(CI.engine.GOODS.map(g => [g, layers((a.stock[g] - a.gift[g]) / use[g])])));
+        const aside = Math.round(CI.engine.prepared(world, v) * 2);
+        S.store[v].set(Object.fromEntries(CI.engine.GOODS.map(g => [g, Math.min(5, layers((a.stock[g] - a.gift[g]) / use[g]) + (g === 'wood' ? aside : 0))])));
         S.gifts(v, a);
         const f = S.frame[v], j = a.project && a.project.wood + a.project.ore < a.project.cost - .5 ? a.project : null;
         if (j) { [f.x, f.y] = M.villages[v].lots[j.house]; f.bias = j.kind === 'new' ? 0 : 11; }
@@ -2414,14 +2512,14 @@ CI.params = {
     W.frame = (dt, turning) => {
       const h = dt * hurry(), ring = D.ringAt * M.HALF * .95, was = wave; wave = ring;
       for (const v of VID) {
-        const f = W.field[v], cold = wintry(v);
+        const f = W.field[v], cold = wintry(v), shy = cold || D.omen.dark(...f.c);
         f.people = S.dolls.filter(a => a.village === v && !a.boat && !a.hidden && far(a, f.c) < 46);
-        if (cold !== f.cold) { f.cold = cold; f.wait = cold ? 0 : rnd(2, 5); if (cold) for (const c of f.all) if (c.state !== 'caught' && c.state !== 'out') go(c); }
+        if (shy !== f.cold) { f.cold = shy; f.wait = shy ? 0 : rnd(2, 5); if (shy) for (const c of f.all) if (c.state !== 'caught' && c.state !== 'out') go(c); }
         const lack = 3 - Math.min(3, S.dolls.filter(a => a.village === v && a.job === 'gather' && !a.leaving).length), most = TUNE.most[v] + TUNE.spare[v] * lack;
         const n = f.all.filter(c => c.state !== 'out').length;
-        if (!cold && n < most && (f.wait -= h) <= 0) { come(f); f.wait = rnd(...TUNE.back) * (n < 2 ? .4 : 1); }
+        if (!shy && n < most && (f.wait -= h) <= 0) { come(f); f.wait = rnd(...TUNE.back) * (n < 2 ? .4 : 1); }
         for (const c of [...f.all]) {
-          if (cold && !c.by && c.state !== 'caught' && c.state !== 'out') go(c);
+          if (shy && !c.by && c.state !== 'caught' && c.state !== 'out') go(c);
           if (ring < M.HALF * 2.3 && !c.by && ['idle', 'go'].includes(c.state)) { const d = far(c, D.hit); if (was < d && ring >= d) flee(c, f, { x: D.hit[0], y: D.hit[1] }, c.kind !== 'hare'); }
           live(c, h, f);
           const q = ((c.want - c.face + Math.PI) % 6.28319 + 6.28319) % 6.28319 - Math.PI; c.face += q * Math.min(1, h * 9);
@@ -2434,6 +2532,285 @@ CI.params = {
       for (const b of W.bushes) grow(b, h);
     };
     return W;
+  };
+})();
+</script>
+<script>
+(() => {
+  const V = CI.view, M = CI.map, { el, f1, C, set, show } = CI.pieces, HALF = M.HALF;
+  const TUNE = {
+    slide: 7.2,
+    leave: 14.7, hung: 19.7,
+    end: 20.6,
+    shade: 1.42,
+    dim: .3, dark: .34,
+    haste: 60, brisk: 1.35,
+    small: 17,
+    crack: 1.5, fall: 3,
+    toss: 1.1, swell: 2, each: .35,
+    seeRain: [1.4, 9.5], rainEnd: 11,
+    melt: 1.7, bloom: 3.4, tumble: 3.4,
+    fresh: 12,
+    glass: .64, dusk: .5, soft: .34,
+    twins: [{ lag: .5, side: 36, size: .56, beat: 5.2, off: 0 }, { lag: 1, side: -34, size: .43, beat: 6.6, off: 2.1 }],
+    rise: 1.3, fly: 7.2, seeStar: 9.8, starEnd: 11,
+    ahead: 1, burst: 1.6, dieOut: 2.6,
+  };
+  const clamp = v => Math.max(0, Math.min(1, v)), smooth = v => (v = clamp(v), v * v * (3 - 2 * v)), mix = (a, b, u) => a + (b - a) * u;
+
+  const wave = y => { const x = Math.sqrt(94 ** 2 - y * y); return `M${f1(-x)} ${y}Q${f1(-x * .5)} ${y - 7} 0 ${y}T${f1(x)} ${y}`; };
+  const FACE = [['circle', { cx: 3, cy: 7, r: 100, fill: '#120c09' }], ['circle', { r: 100, fill: '#2b201b' }],
+    ['path', { d: [-66, -40, -14, 14, 40, 66].map(wave).join(''), fill: 'none', stroke: '#41312a', 'stroke-width': 3, 'stroke-linecap': 'round' }],
+    ['circle', { r: 94, fill: 'none', stroke: C.gold, 'stroke-width': 9 }], ['path', { d: 'M-72 -60A94 94 0 0 1 -10 -93.5', fill: 'none', stroke: '#ffeeb4', 'stroke-width': 9, 'stroke-linecap': 'round' }]];
+  CI.pieces.discArt = r => `<g transform="scale(${f1(r) / 100})">${FACE.map(([t, o]) => `<${t} ${Object.entries(o).map(([k, v]) => `${k}="${v}"`).join(' ')}/>`).join('')}</g>`;
+  const RAIN = ['#ff6f61', '#ffa24d', '#ffdf6b', '#5fd48c', '#62bdf2', '#b08cf0'], ARCH = { x: -22, y: -25, out: 135, band: 6, deep: 14, leg: 46 };
+  const BUDS = [17, 73, 135, 197, 253, 343].map(q => [M.temple.c[0] + Math.cos(q * Math.PI / 180) * 21.5, M.temple.c[1] + Math.sin(q * Math.PI / 180) * 21.5]);
+  const half = (r, w) => `M${f1(-r)} 0A${f1(r)} ${f1(r)} 0 0 1 ${f1(r)} 0H${f1(r - w)}A${f1(r - w)} ${f1(r - w)} 0 0 0 ${f1(w - r)} 0Z`;
+  const STAR = [...Array(10)].map((_, i) => { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 44 : 100; return `${f1(Math.cos(a) * r)} ${f1(Math.sin(a) * r)}`; });
+  const STARRY = [['path', { d: `M${STAR.join('L')}Z`, fill: '#9c6a1c', stroke: '#9c6a1c', 'stroke-width': 16, 'stroke-linejoin': 'round', transform: 'translate(4 9)' }], ['path', { d: `M${STAR.join('L')}Z`, fill: C.gold, stroke: C.gold, 'stroke-width': 16, 'stroke-linejoin': 'round' }],
+    ['path', { d: 'M0 -78L15 -22L-15 -22ZM-74 -26L-22 -16L-14 8Z', fill: '#ffe08a', stroke: '#ffe08a', 'stroke-width': 8, 'stroke-linejoin': 'round' }], ['path', { d: 'M-26 34Q0 24 26 34M-20 14Q0 6 22 14', fill: 'none', stroke: '#b98420', 'stroke-width': 4, 'stroke-linecap': 'round' }]];
+  const tags = a => a.map(([t, o]) => `<${t} ${Object.entries(o).map(([k, v]) => `${k}="${v}"`).join(' ')}/>`).join('');
+  CI.pieces.starArt = r => `<g transform="rotate(12) scale(${f1(r) / 100})">${tags(STARRY)}</g>`;
+  CI.pieces.rainArt = r => { const w = r / 7.4; return `<g fill-opacity=".86">${RAIN.map((c, i) => `<path d="${half(r - i * w, w)}" fill="${c}"/>`).join('')}</g><path d="${half(r, .01)}" fill="none" stroke="#fff4e2" stroke-opacity=".7" stroke-width="${f1(r * .05)}"/>`; };
+  const sprout = (c, how) => { const dead = how === 'dead', leaf = CI.pieces.paint(dead ? '#a08a5c' : C.leaf, .85), k = dead ? '#9b8564' : c;
+    return [{ d: 'M0 0Q-.8 -4 0 -8', stroke: leaf, 'stroke-width': 1.4 }, { d: 'M0 -1Q-4.6 -1.6 -5.6 -5Q-1.6 -5 0 -1ZM0 -1.6Q4 -2.4 4.8 -5.6Q1.2 -5.2 0 -1.6Z', fill: leaf, stroke: 'none' },
+      ...(how === 'open' ? [{ d: [...Array(6)].map((_, i) => { const a = i * Math.PI / 3; return `M${f1(Math.cos(a) * 3.5)} ${f1(-11 + Math.sin(a) * 3.5)}h.1`; }).join(''), stroke: k, 'stroke-width': 4.4 }, { d: 'M0 -11h.1', stroke: '#fff0b0', 'stroke-width': 3.6 }]
+        : [{ d: 'M0 -14.4Q-4 -10.4 -2 -7.2Q0 -5.8 2 -7.2Q4 -10.4 0 -14.4Z', fill: k, stroke: 'none' }, { d: 'M-2.2 -8.6Q-1.8 -6 0 -6Q1.8 -6 2.2 -8.6Q0 -7 -2.2 -8.6Z', fill: leaf, stroke: 'none' }])]; };
+  const spikes = (n, from, a, b) => [...Array(n)].map((_, i) => { const q = i * 2 * Math.PI / n, r = i % 2 ? a : b; return `M${f1(Math.cos(q) * from)} ${f1(Math.sin(q) * from)}L${f1(Math.cos(q) * r)} ${f1(Math.sin(q) * r)}`; }).join('');
+
+  CI.createOmen = (S, D, { calm, wake, cue }) => {
+    const O = { TUNE, twins: [0, 0], showing: false, cover: 0, from: null }, frozen = new Map(), woken = new Set();
+    let kind = 'eclipse', mode = null, t = 0, dir = [0, 1], day = true, at = { X: 0, Y: 0, s: 0 };
+    const E = CI.engine, fast = () => D.rate > CI.params.daySeconds || !!D.replay;
+    const LAST = { eclipse: TUNE.end, rainbow: TUNE.rainEnd, star: TUNE.starEnd };
+
+    let P = null;
+    const parts = () => P ??= (() => {
+      const shade = el('g', {}); S.night.insertBefore(shade, S.glow);
+      const rings = [1.06, 1, .94].map(k => el('circle', { r: f1(HALF * TUNE.shade * k), fill: '#0d1020', opacity: 0 }, shade));
+      const sky = el('g', {}, S.night), sun = el('g', {}, sky);
+      const rays = el('path', { d: spikes(16, 100, 124, 146), stroke: C.gold, 'stroke-width': 13, 'stroke-linecap': 'round' }, sun);
+      el('circle', { r: 97, fill: C.gold }, sun); el('circle', { r: 72, cx: -8, cy: -8, fill: '#f3c65c' }, sun);
+      const disc = el('g', {}, sky), halo = el('circle', { r: 108, fill: 'none', stroke: '#ffe08a', 'stroke-width': 16, opacity: 0 }, disc), body = el('g', {}, disc);
+      for (const [tag, o] of FACE) el(tag, o, body);
+      const ash = el('circle', { r: 100, fill: '#a39a90', opacity: 0 }, body), bits = el('g', {}, sky);
+      const shards = [...Array(9)].map((_, i) => { const a = i * 2 * Math.PI / 9 + .2, b = a + 2 * Math.PI / 9, p = (q, r) => `${f1(Math.cos(q) * r)} ${f1(Math.sin(q) * r)}`; const e = el('g', {}, bits); el('path', { d: `M0 0L${p(a, 100)}A100 100 0 0 1 ${p(b, 100)}Z`, fill: i % 2 ? '#2b201b' : '#3a2b24' }, e); el('path', { d: `M${p(a, 95)}A95 95 0 0 1 ${p(b, 95)}`, fill: 'none', stroke: C.gold, 'stroke-width': 9 }, e); return { e, a: (a + b) / 2, v: 150 + i * 37 % 90, spin: (i % 2 ? 1 : -1) * (90 + i * 53 % 120) }; });
+      const sparks = [...Array(14)].map((_, i) => ({ e: el('circle', { r: 7, fill: i % 3 ? C.gold : '#ffeeb4' }, bits), a: i * 2.4, v: 230 + i * 71 % 190 }));
+      for (const e of [shade, sun, disc, bits]) show(e, false);
+      return { shade, rings, sun, rays, disc, halo, body, ash, bits, shards, sparks };
+    })();
+    const put = (e, X, Y, s, more = '') => set(e, 'transform', `translate(${f1(X)} ${f1(Y)}) scale(${s.toFixed(3)})${more}`);
+
+    const middle = () => { const [X, Y] = V.project(0, 0, V.W > V.H ? 270 : 360); return { X, Y, s: 1.28 }; };
+    const roof = () => V.project(...M.temple.c, 40 + 14 * (D.world?.faith.statue ?? 0)), size = () => TUNE.small / 100 * Math.max(1, Math.min(2, .8 / V.z));
+    const hook = () => { const s = size(), [X, Y] = roof(); return { X, Y: Y - s * 108, s }; };
+    const slid = () => t < TUNE.slide ? smooth(t / TUNE.slide) : 1, gone = () => smooth((t - TUNE.leave) / (TUNE.hung - TUNE.leave));
+    const shadow = () => { const q = calm ? 0 : (1 - slid() - gone()) * 3 * HALF; return [dir[0] * q, dir[1] * q]; };
+    const strong = () => calm ? smooth(t / 3) * (1 - gone()) : 1;
+    O.dark = (x, y) => { if (mode !== 'show' || kind !== 'eclipse') return false; const [a, b] = shadow(); return strong() > .5 && Math.hypot(x - a, y - b) < HALF * TUNE.shade; };
+
+    let way = [];
+    const route = () => { const v = D.vigil && !D.vigil.done ? D.vigil.v : 'sea', VID = E.VID, i = VID.indexOf(v), stops = [0, 1, 2].map(k => VID[(i + k) % 3]), c = stops.map(v => M.villages[v].c), [a, b] = c[0];
+      way = [[a * 2.4, b * 2.4, 250], [...c[0], 118], [...c[1], 124], [...c[2], 130]]; way.stops = stops; };
+    const along = u => { const [X, Y] = roof(), pts = way.map(p => V.project(...p)).concat([[X, Y - size() * 78]]), n = pts.length - 1, q = clamp(u) * n, i = Math.min(n - 1, Math.floor(q)), f = q - i, g = k => pts[Math.max(0, Math.min(n, k))];
+      return [0, 1].map(k => { const [a, b, c, d] = [g(i - 1)[k], g(i)[k], g(i + 1)[k], g(i + 2)[k]]; return .5 * (2 * b + (c - a) * f + (2 * a - 5 * b + 4 * c - d) * f * f + (3 * b - a - 3 * c + d) * f ** 3); }); };
+    const flown = (q = t) => { const u = clamp((q - TUNE.rise) / TUNE.fly); return 1 - (1 - u) ** 1.15; };
+    const passes = v => { const k = way.stops?.indexOf(v) ?? -1; return calm || k < 0 ? 1 : TUNE.rise + TUNE.fly * (1 - (1 - (k + 1) / 4) ** (1 / 1.15)) - TUNE.ahead; };
+
+    O.over = (x, y) => {
+      if (mode !== 'show') return false;
+      if (kind === 'eclipse') return O.dark(x, y);
+      if (kind === 'rainbow') return t > TUNE.seeRain[0] + (Math.abs(x * 7 + y * 3) % 10) * .08 && t < TUNE.seeRain[1];
+      return t > passes(M.corner(x, y)) && t < TUNE.seeStar;
+    };
+
+    const stops = a => !a.solo && !a.leaving && a.trusts && D.phase !== 'first' && O.over(a.x, a.y);
+    const free = a => { const was = frozen.get(a); if (!was) return; frozen.delete(a); if (was.co === a.co) Object.assign(a, { lookUp: was.lookUp, stride: was.stride, want: was.want }); a.rush = D.clock + TUNE.haste * (kind === 'eclipse' ? 1 : .5); if (hopes(a) && !a.boat && !a.sit) a.jump = 0; };
+    const hopes = a => kind === 'star' ? D.world.omen.on?.guess?.[a.village] === 'good' : kind === 'rainbow' && D.world.faith.fear >= CI.params.awe;
+    O.holds = a => {
+      if (!frozen.size && mode !== 'show') return false;
+      if (!stops(a)) { free(a); return false; }
+      if (a.hidden) { if (!woken.has(a)) { woken.add(a); wake(a); } return false; }
+      if (woken.has(a)) return false;
+      if (!frozen.has(a)) { frozen.set(a, { co: a.co, lookUp: a.lookUp, stride: a.stride, want: a.want }); a.jump = a.boat || a.sit ? 9 : 0; }
+      a.stride = 0; a.lookUp = 1; a.glance = null; if (!a.boat && !a.hitched && !a.sit) a.want = kind === 'rainbow' ? Math.atan2(ARCH.y - a.y, ARCH.x - a.x) : Math.atan2(-a.y, -a.x);
+      return true;
+    };
+
+    let R = null;
+    const PIECE = CI.pieces.Piece, rad = i => ARCH.out - i * ARCH.band;
+    const band = (i, last, k, part, [ox, oy], lo = 0, hi = ARCH.leg) => {
+      const ro = rad(i) * k, ri = (rad(last) - ARCH.band) * k, cut = (r, h = hi) => r <= h ? Math.PI / 2 : Math.asin(h / r), side = V.N >= 0 ? 1 : -1, none = part === 1 && ro <= hi;
+      if (k < .02 || none) return ['', '', ''];
+      const pt = (r, q, s) => { const [X, Y] = V.project(ARCH.x + s * ARCH.deep / 2, ARCH.y + Math.cos(q) * r, Math.sin(q) * r); return `${f1(X - ox)} ${f1(Y - oy)}`; };
+      const span = r => part === 0 ? [cut(r, lo), cut(r)] : part === 2 ? [Math.PI - cut(r), Math.PI - cut(r, lo)] : [cut(r), Math.PI - cut(r)], n = part === 1 ? 22 : hi - lo > 12 ? 4 : 2;
+      const arc = (r, s, a, b, m = n) => [...Array(m + 1)].map((_, j) => pt(r, a + (b - a) * j / m, s));
+      const edge = (r, sign) => { const [a, b] = span(r), on = j => { const q = a + (b - a) * (j + .5) / n; return sign * (Math.cos(q) * V.C * .866 + Math.sin(q) * .5) > 0; }; let d = '';
+        for (let j = 0; j < n; j++) if (on(j)) { let e = j; while (e + 1 < n && on(e + 1)) e++; const x = a + (b - a) * j / n, y = a + (b - a) * (e + 1) / n, m = e - j + 1; d += `M${arc(r, side, x, y, m).join('L')}L${arc(r, -side, y, x, m).join('L')}Z`; j = e; } return d; };
+      const [a, b] = span(ro), [c, d] = span(Math.max(1, ri));
+      return [edge(Math.max(1, ri), -1), edge(ro, 1), `M${arc(ro, side, a, b).join('L')}L${arc(Math.max(1, ri), side, d, c).join('L')}Z`];
+    };
+    const paths = (parent, face, edge, o = 1) => { const glass = TUNE.glass * o, g = el('g', { 'fill-opacity': f3(glass) }, parent), mk = (fill, more) => el('path', { fill, ...more }, g); return { g, inner: mk(CI.pieces.paint(RAIN[5], .82), { 'fill-opacity': f3(glass * .7) }), outer: mk(edge, { 'fill-opacity': f3(glass * .8) }), face: mk(face) }; };
+    const fill = (q, d) => { set(q.inner, 'd', d[0]); set(q.outer, 'd', d[1]); set(q.face, 'd', d[2]); }, NONE = ['', '', ''], f3 = v => +v.toFixed(3);
+    const SPAN = ARCH.out + 15, slant = (k, [ox, oy]) => { const at = V.project(ARCH.x + (V.N >= 0 ? 1 : -1) * ARCH.deep / 2, ARCH.y), s = V.K * k; return `matrix(${f4(-V.N * s)} ${f4(.5 * V.C * s)} 0 ${f4(-.866 * s)} ${f1(at[0] - ox)} ${f1(at[1] - oy)})`; }, f4 = v => (Math.abs(v) < 1e-4 ? 1e-4 : v).toFixed(4);
+    const tints = (id, glow) => { const g = el('radialGradient', { id, gradientUnits: 'userSpaceOnUse', cx: 0, cy: 0, r: SPAN }, R.defs), stop = (r, c, o = 1) => el('stop', { offset: (r / SPAN).toFixed(4), 'stop-color': c, 'stop-opacity': o }, g), a = [];
+      if (glow) a.push(stop(rad(5) - ARCH.band - 13, '#fff1d6', 0));
+      for (let i = 5; i >= 0; i--) { const h = ARCH.band * TUNE.soft / 2; a.push(stop(rad(i) - ARCH.band + h, RAIN[i]), stop(rad(i) - h, RAIN[i])); }
+      if (glow) a.push(stop(SPAN, '#fff1d6', 0)); return { g, a }; };
+    const FADE = [[0, 5, .12], [5, 10, .3], [10, 15, .48], [15, 20, .66], [20, 26, .84], [26, ARCH.leg, 1]];
+    class Leg extends PIECE {
+      constructor(end) { super(S.pieces, ARCH.x, ARCH.y + (end ? -1 : 1) * (ARCH.out - ARCH.band * 3)); this.part = end ? 2 : 0; this.tint = tints(`rain-leg${end}`); this.q = FADE.map(([, , o]) => paths(this.el, `url(#rain-leg${end})`, RAIN[0], o)); this.hidden = true; this.off = false; }
+      draw() { const o = V.project(this.x, this.y), n = R.up.indexOf(true); set(this.tint.g, 'gradientTransform', slant(R.k, o)); this.q.forEach((q, j) => { fill(q, n < 0 ? NONE : band(n, 5, R.k, this.part, o, FADE[j][0], FADE[j][1])); if (n >= 0) set(q.outer, 'fill', RAIN[n]); }); }
+      turn() { this.place(); this.draw(); }
+    }
+    const rain = () => { if (R) return R; R = { defs: el('defs', {}, S.svg), up: RAIN.map(() => false), k: 1, key: '', melt: [], buds: [], legs: [] };
+      const top = el('g', {}); S.signs.insertBefore(top, S.signs.firstChild); R.top = top; R.tint = tints('rain-top'); R.whole = paths(top, 'url(#rain-top)', RAIN[0]);
+      R.shade = el('path', { fill: 'none', stroke: '#1d2430', 'stroke-width': ARCH.band * 5, opacity: 0, 'stroke-linejoin': 'round' }, S.marks);
+      R.shine = tints('rain-glow', true); R.glow = el('g', { fill: 'url(#rain-glow)' }, S.night); R.beams = [1, ...FADE.map(f => f[2])].map(o => ({ o, e: el('path', {}, R.glow) }));
+      R.loose = el('g', {}); R.toy = el('g', {}, S.night); R.toy.innerHTML = CI.pieces.rainArt(100); S.night.insertBefore(R.loose, S.night.firstChild);
+      R.bricks = RAIN.flatMap((c, i) => [...Array(9)].map((_, j) => ({ i, j, e: el('path', { stroke: c, 'stroke-width': f1(ARCH.band * V.K), 'stroke-linecap': 'butt', fill: 'none' }, R.loose), wait: (i * 5 + j * 7) % 9 * .035, spin: ((i * 3 + j * 5) % 7 - 3) * 24, push: ((i * 7 + j * 3) % 9 - 4) * 4 })));
+      R.legs = [0, 1].map(e => S.add(new Leg(e))); for (const e of [top, R.glow, R.loose, R.toy]) show(e, false); return R;
+    };
+    const redraw = () => {
+      const n = R.up.indexOf(true), any = n >= 0; for (const l of R.legs) if (l.hidden === any) S.hide(l, !any);
+      show(R.top, any); const key = any ? `${V.t.toFixed(4)} ${n} ${R.k.toFixed(3)}` : ''; if (key === R.key) return; R.key = key; if (!any) return set(R.shade, 'opacity', 0);
+      set(R.tint.g, 'gradientTransform', slant(R.k, [0, 0])); fill(R.whole, band(n, 5, R.k, 1, [0, 0])); set(R.whole.outer, 'fill', RAIN[n]); for (const l of R.legs) l.draw();
+      set(R.shine.g, 'gradientTransform', slant(R.k, [0, 0])); R.shine.a.at(-1).setAttribute('offset', ((rad(n) + 13) / SPAN).toFixed(4)); R.shine.a.slice(1, -1).forEach((e, j) => { const i = 5 - (j >> 1), on = i >= n; set(e, 'offset', ((on ? rad(i) - (j % 2 ? 0 : ARCH.band) + (j % 2 ? -1 : 1) * ARCH.band * TUNE.soft / 2 : rad(n)) / SPAN).toFixed(4)); set(e, 'stop-color', RAIN[Math.max(n, i)]); });
+      { const x = ARCH.x + (V.N >= 0 ? 1 : -1) * ARCH.deep / 2, big = (rad(n) + 13) * R.k, small = (rad(5) - ARCH.band - 13) * R.k, up = (r, h) => r <= h ? Math.PI / 2 : Math.asin(h / r);
+        const slab = (a, b, c, d, m) => { const on = (r, p, q) => [...Array(m + 1)].map((_, j) => { const u = p + (q - p) * j / m; return V.project(x, ARCH.y + Math.cos(u) * r, Math.sin(u) * r).map(f1).join(' '); }); return `M${on(big, a, b).join('L')}L${on(small, d, c).join('L')}Z`; };
+        const at = h => [up(big, h), up(small, h)], P2 = Math.PI; { const [a, c] = at(ARCH.leg); set(R.beams[0].e, 'd', slab(a, P2 - a, c, P2 - c, 24)); }
+        FADE.forEach(([lo, hi], j) => { const [a, c] = at(lo), [b, d] = at(hi); set(R.beams[j + 1].e, 'd', slab(a, b, c, d, 3) + slab(P2 - b, P2 - a, P2 - d, P2 - c, 3)); }); }
+      const r = (ARCH.out - ARCH.band * 3) * R.k; set(R.shade, 'opacity', .06); set(R.shade, 'd', 'M' + [...Array(17)].map((_, j) => { const q = j * Math.PI / 16, z = Math.sin(q) * r; return `${f1(ARCH.x + z * .5)} ${f1(ARCH.y + Math.cos(q) * r - z * .45)}`; }).join('L'));
+    };
+    const heart = () => V.project(ARCH.x, ARCH.y, ARCH.out * .5), bedOf = i => { const [X, Y] = V.project(...BUDS[i]); return [X, Y - 16]; };
+    const plant = (i, how) => { const old = R.buds[i]; if (old?.how === how) return old; if (old) S.drop(old.p); const p = S.add(new CI.pieces.Prop(S.pieces, ...BUDS[i], sprout(RAIN[i], how))); p.size = how === 'open' ? 1.9 : 1.5; p.bias = 1; S.fresh(p); return R.buds[i] = { p, how, t: 0 }; };
+    const weed = () => { if (!R) return; for (const b of R.buds) if (b) S.drop(b.p); R.buds = []; };
+    const arches = n => { rain(); R.melt = []; R.k = 1; RAIN.forEach((_, i) => { R.up[i] = i >= n; }); for (let i = 0; i < 6; i++) if (i < n) plant(i, 'closed'); };
+    const clearRain = () => { if (!R) return; R.up.fill(false); R.melt.splice(0).forEach(m => m.g.remove()); for (const e of [R.loose, R.toy, R.glow]) show(e, false); redraw(); };
+    const melt = i => { R.up[i] = false; const q = paths(S.signs, RAIN[i], RAIN[i]); R.melt.push({ ...q, i, t: 0 }); };
+    const melting = dt => { for (const m of [...R.melt]) { m.t += dt; const u = smooth(m.t / TUNE.melt), [cx, cy] = heart(), [bx, by] = bedOf(m.i), parts = [0, 1, 2].map(p => band(m.i, m.i, 1, p, [0, 0])); set(m.inner, 'd', ''); set(m.outer, 'd', parts.map(p => p[1]).join('')); set(m.face, 'd', parts.map(p => p[2]).join(''));
+      const s = Math.max(.02, (1 - u) ** 1.6), X = mix(cx, bx, u), Y = mix(cy, by, u) - Math.sin(u * Math.PI) * 40; set(m.g, 'transform', `translate(${f1(X)} ${f1(Y)}) scale(${s.toFixed(3)}) translate(${f1(-cx)} ${f1(-cy)})`);
+      if (m.t >= TUNE.melt || calm) { m.g.remove(); R.melt.splice(R.melt.indexOf(m), 1); plant(m.i, 'closed').p.size = .3; } } };
+    const growing = dt => { for (const b of R.buds) if (b) { b.t += dt; const to = b.how === 'open' ? 1.9 : b.how === 'dead' ? Math.max(.01, 1.5 * (1 - smooth((b.t - 1.2) / 1.6))) : 1.5, now = b.how === 'dead' ? to : b.p.size + (to - b.p.size) * Math.min(1, dt * 5); if (Math.abs(now - b.p.size) > .004) { b.p.size = now; S.fresh(b.p); } } };
+
+    O.tint = a => {
+      if (!R?.up[5] || R.k < 1 || !['show', 'hang'].includes(mode) || kind !== 'rainbow') return null;
+      for (const v of E.VID) if (v !== a.village) for (const [x, y] of M.villages[v].lots.slice(0, D.world.villages[v].houses.length)) { if ((a.x - ARCH.x) * (x - ARCH.x) >= 0) continue; const q = a.y + (y - a.y) * (ARCH.x - a.x) / (x - a.x); if (Math.abs(Math.abs(q - ARCH.y) - rad(5) + ARCH.band / 2) < ARCH.band / 2) return [ARCH.x, q]; }
+      return null;
+    };
+
+    let G = null;
+    const star = () => G ??= (() => {
+      const sky = el('g', {}, S.night), halo = el('g', {}, sky), tail = el('path', { fill: '#f6cf6a', opacity: .55 }, sky), core = el('path', { fill: '#fff1bd', opacity: .9 }, sky), dust = [...Array(12)].map((_, i) => ({ e: el('circle', { r: f1(1.5 + i % 3), fill: i % 2 ? '#ffe9a6' : C.gold }, sky), i }));
+      for (const [r, o] of [[250, .1], [190, .14], [140, .2]]) el('circle', { r, fill: '#ffe08a', opacity: o }, halo);
+      const body = el('g', {}, sky), rays = el('path', { d: spikes(10, 128, 150, 190), stroke: '#ffe9a6', 'stroke-width': 9, 'stroke-linecap': 'round', opacity: .8 }, body), face = el('g', {}, body); for (const [tag, o] of STARRY) el(tag, o, face);
+      const ash = el('path', { d: `M${STAR.join('L')}Z`, fill: '#8d8577', stroke: '#8d8577', 'stroke-width': 18, 'stroke-linejoin': 'round', opacity: 0 }, face);
+      const sparks = [...Array(22)].map((_, i) => ({ e: el('circle', { r: 9 - i % 4, fill: i % 3 ? C.gold : '#fff1bd' }, sky), a: i * 2.4, v: 150 + i * 71 % 260 })); show(sky, false);
+      const twins = TUNE.twins.map(k => { const tail = el('path', { fill: '#f6cf6a', 'fill-opacity': 0 }, sky), g = el('g', {}, sky), glow = el('circle', { r: 175, fill: '#ffe08a' }, g), ray = el('path', { d: 'M0 -230L16 -16L230 0L16 16L0 230L-16 16L-230 0L-16 -16Z', fill: '#fff6d2' }, g), body = el('path', { d: `M${STAR.join('L')}Z`, fill: '#ffd866', stroke: '#d99a2b', 'stroke-width': 26, 'paint-order': 'stroke', 'stroke-linejoin': 'round' }, g); show(g, false); return { k, tail, g, glow, ray, body }; });
+      return { sky, halo, tail, core, dust, body, rays, face, ash, sparks, twins };
+    })();
+    const beside = (u, side) => { if (!side) return along(u); const [x, y] = along(u), [a, b] = along(Math.max(0, u - .02)), [c, d] = along(Math.min(1, u + .02)), n = Math.hypot(c - a, d - b) || 1; return [x - (d - b) / n * side, y + (c - a) / n * side]; };
+    const ribbon = (q, len, w, side = 0) => { const pts = []; for (let k = 0; k <= 16; k++) { const u = flown(q - k * len / 16); pts.push(q - k * len / 16 < TUNE.rise ? null : beside(u, side)); } const a = pts.filter(Boolean); if (a.length < 3) return ''; const L = [], M2 = [];
+      a.forEach(([x, y], k) => { const [p, r] = a[Math.min(a.length - 1, k + 1)], [m, n] = a[Math.max(0, k - 1)], d = Math.hypot(m - p, n - r) || 1, h = w * (1 - k / (a.length - 1)); L.push(`${f1(x + (n - r) / d * h)} ${f1(y - (m - p) / d * h)}`); M2.unshift(`${f1(x - (n - r) / d * h)} ${f1(y + (m - p) / d * h)}`); }); return `M${L.concat(M2).join('L')}Z`; };
+
+    const begin = (m, k = kind) => { kind = k; if (k === 'eclipse') parts(); else if (k === 'rainbow') rain(); else star(); mode = m; t = 0; O.showing = m === 'show'; };
+    O.begin = world => {
+      E.VID.forEach(v => world.villages[v].people.forEach((p, i) => { const a = S.dolls.find(a => a.id === p.id); if (a) a.trusts = E.believes(world, i); }));
+      O.clear(true); woken.clear(); day = D.night < .4; kind = world.omen.on.kind;
+      const q = Math.atan2(V.C, V.N) - .42; dir = [Math.cos(q), Math.sin(q)];
+      const f = O.from; O.from = null; const [X, Y] = f ? V.project(f.x, f.y, f.z) : V.project(0, 0, 60); at = { X, Y, s: f ? .15 * 1.33 * f.scale : .4 };
+      if (kind === 'rainbow') { rain(); weed(); D.mind.vow = null; arches(0); R.k = calm ? 1 : 0; } else if (kind === 'star') { star(); route(); O.told = false; }
+      begin('show'); O.start = { ...at };
+    };
+    const stop = () => { for (const a of [...frozen.keys()]) free(a); O.showing = false; };
+    O.end = (how, { moved } = {}) => {
+      if (!mode || !['show', 'hang'].includes(mode)) return; stop();
+      if (fast()) { O.clear(); return; }
+      if (kind === 'rainbow') { if (how === 'kept') { RAIN.forEach((_, i) => { if (R.up[i]) melt(i); }); O.opens = !!moved; begin('bloom'); } else { O.fell = R.up.map(u => u && R.k > .3); R.up.fill(false); R.melt.splice(0).forEach(m => m.g.remove()); redraw(); R.buds.forEach((b, i) => b && plant(i, 'dead')); begin('crack'); } }
+      else begin(how === 'kept' ? 'crack' : 'fall');
+    };
+    O.clear = keep => { stop(); mode = null; O.cover = 0; if (P) for (const e of [P.shade, P.sun, P.disc, P.bits]) show(e, false); if (G) show(G.sky, false); if (R) { clearRain(); if (!keep && !R.buds.some(b => b?.how === 'open')) weed(); } };
+    O.sync = world => {
+      const on = world.omen?.on; D.world = world;
+      if (on && (!['show', 'hang'].includes(mode) || kind !== on.kind)) { O.clear(true); kind = on.kind; if (kind === 'rainbow') { rain(); weed(); arches(E.vowed(world)); redraw(); } else if (kind === 'star') { star(); route(); } begin('hang'); }
+      else if (!on && (mode === 'hang' || mode === 'show')) O.clear();
+      const v = D.mind?.vow, fresh = v != null && world.day - v <= TUNE.fresh && on?.kind !== 'rainbow';
+      if (fresh && !mode?.startsWith('b') && !R?.buds.some(b => b?.how === 'open')) { rain(); for (let i = 0; i < 6; i++) plant(i, 'open'); } else if (!fresh && R && on?.kind !== 'rainbow' && !['bloom', 'crack'].includes(mode) && R.buds.length) weed();
+    };
+    O.skip = () => { if (mode === 'show') { stop(); if (kind === 'rainbow') { show(R.toy, false); arches(E.vowed(D.world)); } begin('hang'); } };
+
+    const eclipse = (dt, T) => {
+      const live = mode === 'show', whole = live || mode === 'hang' || mode === 'fall';
+      const u = slid(), q = gone(), over = live ? smooth((u - .35) / .6) * (1 - smooth(q / .65)) : 0; O.cover += Math.max(-dt / .6, Math.min(dt / .3, over - O.cover));
+      show(P.shade, live); show(P.disc, whole); show(P.bits, mode === 'crack' && !calm);
+      if (live) {
+        const [a, b] = shadow(); set(P.shade, 'transform', V.groundMatrix()); const k = strong() * TUNE.dark / 3 * (1 + .25 * (1 - D.night));
+        for (const r of P.rings) { set(r, 'cx', f1(a)); set(r, 'cy', f1(b)); set(r, 'opacity', k.toFixed(3)); }
+        const m = middle(), h = hook(), s = O.start, e = calm ? 1 : u;
+        at = q ? { X: mix(m.X, h.X, q), Y: mix(m.Y, h.Y, q), s: mix(m.s, h.s, q) } : { X: mix(s.X, m.X, e), Y: mix(s.Y, m.Y, e), s: mix(s.s, m.s, e) };
+        const up = day ? smooth(t / 1.4) * (1 - smooth((t - TUNE.end + 1.6) / 1.4)) : 0; show(P.sun, up > 0);
+        if (up) { put(P.sun, m.X, m.Y + (1 - up) * 90, m.s * up); set(P.rays, 'transform', calm ? '' : `rotate(${f1(T * 5 % 360)})`); }
+        set(P.disc, 'opacity', calm ? smooth(t / 2).toFixed(2) : 1); set(P.halo, 'opacity', (.75 * over * (.85 + .15 * Math.sin(T * 2.2))).toFixed(2));
+      } else show(P.sun, false);
+      if (mode === 'hang') { at = hook(); set(P.disc, 'opacity', 1); set(P.halo, 'opacity', (.32 + .14 * Math.sin(T * 1.3)).toFixed(2)); }
+      if (whole) set(P.ash, 'opacity', mode === 'fall' ? (.75 * smooth(t / 1.2)).toFixed(2) : 0);
+      if (mode === 'fall') {
+        const d = smooth((t - .7) / 1.8), h = hook(); if (t >= TUNE.fall) return O.clear();
+        put(P.disc, h.X + (calm ? 0 : Math.sin(t * 5) * 6 * d), h.Y + d * h.s * 190, h.s * (1 - .15 * d)); set(P.halo, 'opacity', 0); set(P.disc, 'opacity', (1 - smooth((t - 2.2) / .8)).toFixed(2));
+      } else if (mode === 'crack') {
+        if (t >= TUNE.crack || calm) return O.clear();
+        put(P.bits, at.X, at.Y, at.s); const o = (1 - smooth((t - .8) / .7)).toFixed(2);
+        for (const { e, a, v, spin } of P.shards) { set(e, 'transform', `translate(${f1(Math.cos(a) * v * t)} ${f1(Math.sin(a) * v * t + 260 * t * t)}) rotate(${f1(spin * t)})`); set(e, 'opacity', o); }
+        for (const { e, a, v } of P.sparks) { set(e, 'cx', f1(Math.cos(a) * v * t)); set(e, 'cy', f1(Math.sin(a) * v * t + 200 * t * t)); set(e, 'opacity', o); }
+      } else put(P.disc, at.X, at.Y + (mode === 'hang' && !calm ? Math.sin(T * 1.1) * 14 * at.s : 0), at.s, mode === 'hang' && !calm ? ` rotate(${f1(Math.sin(T * .8) * 4)})` : '');
+    };
+    const rainbow = (dt, T) => {
+      if (mode === 'show' && !calm) {
+        const u = clamp(t / TUNE.toss), [X, Y] = V.project(ARCH.x, ARCH.y), s = O.start; show(R.toy, u < 1); if (u < 1) put(R.toy, mix(s.X, X, u), mix(s.Y, Y, u) - Math.sin(u * Math.PI) * 50, mix(s.s * 1.3, .2, u));
+        { const q = clamp((t - TUNE.toss) / (TUNE.swell + 5 * TUNE.each * .4)); R.k = q ? q >= 1 ? 1 : 1 - (1 - q) ** 3 * Math.cos(q * 4.4) : 0; }
+      }
+      if (mode === 'hang' || mode === 'show' && t > 4) { const n = E.vowed(D.world); for (let i = 0; i < n; i++) if (R.up[i]) { if (fast() || calm) { R.up[i] = false; plant(i, 'closed'); } else melt(i); } }
+      if (R.melt.length) melting(dt); growing(dt); redraw();
+      show(R.glow, R.up.some(Boolean)); { const o = .12 + (TUNE.dusk - .12) * Math.min(1, D.night * 1.3) + (mode === 'show' ? .22 * smooth((t - 3) / 1) * (1 - smooth((t - 9) / 1.5)) * (.7 + .3 * Math.sin(T * 3)) : 0); for (const b of R.beams) set(b.e, 'fill-opacity', (o * b.o).toFixed(3)); }
+      if (mode === 'bloom') {
+        if (t > TUNE.melt + .1) for (let i = 0; i < 6; i++) if (R.buds[i] && t > TUNE.melt + .1 + i * .09) { if (O.opens) { if (R.buds[i].how !== 'open') plant(i, 'open').p.size = 1; } else if (R.buds[i].how === 'closed') plant(i, 'dead'); }
+        if (t >= (O.opens ? TUNE.bloom : TUNE.bloom + 2)) { mode = null; O.showing = false; clearRain(); if (!O.opens) weed(); }
+      } else if (mode === 'crack') {
+        const on = !calm && t < TUNE.tumble; show(R.loose, on); if (t >= TUNE.tumble) return O.clear();
+        if (on) for (const b of R.bricks) { show(b.e, !!O.fell[b.i]); if (!O.fell[b.i]) continue;
+          const r = rad(b.i) - ARCH.band / 2, q = (b.j + .5) * Math.PI / 9, q0 = q - Math.PI / 19, q1 = q + Math.PI / 19, p = a => V.project(ARCH.x, ARCH.y + Math.cos(a) * r, Math.sin(a) * r), [cx, cy] = p(q), z0 = Math.sin(q) * r, h = Math.max(0, t - b.wait - .15), fallen = Math.sqrt(2 * z0 / 260), z = h < fallen ? z0 - 130 * h * h : Math.max(0, Math.sin(Math.min(1, (h - fallen) / .35) * Math.PI) * 9), w = Math.min(h, fallen + .35);
+          const [X, Y] = V.project(ARCH.x + b.push * w, ARCH.y + Math.cos(q) * r + b.push * .6 * w, z + 2); set(b.e, 'd', `M${p(q0).map((v, i) => f1(v - (i ? cy : cx))).join(' ')}Q${p(q).map((v, i) => f1((v - (i ? cy : cx)) * 1.6)).join(' ')} ${p(q1).map((v, i) => f1(v - (i ? cy : cx))).join(' ')}`);
+          set(b.e, 'transform', `translate(${f1(X)} ${f1(Y)}) rotate(${f1(b.spin * w)})`); set(b.e, 'stroke-opacity', (Math.min(1, TUNE.glass + .15) * (1 - smooth((t - TUNE.tumble + .9) / .9))).toFixed(2)); }
+      }
+    };
+    const meteor = (dt, T) => {
+      show(G.sky, true); const h = { X: roof()[0], Y: roof()[1] - size() * 78, s: size() }, live = mode === 'show' && !calm, landed = !live || t >= TUNE.rise + TUNE.fly;
+      if (live && t < TUNE.rise) { const u = smooth(t / TUNE.rise), [X, Y] = along(0), s = O.start; at = { X: mix(s.X, X, u), Y: mix(s.Y, Y, u), s: mix(s.s, .22, u) }; }
+      else if (!landed) { const u = flown(), [X, Y] = along(u); at = { X, Y, s: mix(.3, h.s, smooth((u - .7) / .3)) }; }
+      else at = h;
+      if (mode === 'show' && !O.told && t > .7 && D.vigil) { const g = D.vigil, a = S.dolls.find(a => a.id === g.ids[0] && a.sit); if (a) { O.told = true; if (V.tier === 'far') D.tell?.(`${{ sea: '海村', forest: '林村', mine: '礦村' }[g.v]}有人在看星星，他第一個看到流星`); else cue(a, 'meteor'); } }
+      const fly = live && !landed; set(G.tail, 'd', fly ? ribbon(t, 1.5, 100 * at.s * .85) : ''); set(G.core, 'd', fly ? ribbon(t, .9, 100 * at.s * .4) : '');
+      for (const { k, tail, g, glow, ray, body } of G.twins) {
+        const q = t - k.lag, o = live ? smooth((q - TUNE.rise) / .35) * (1 - smooth((q - TUNE.rise - TUNE.fly * .68) / 1.1)) : 0; O.twins[TUNE.twins.indexOf(k)] = o; show(g, o > 0); set(tail, 'd', o > 0 ? ribbon(q, 1.05, 100 * at.s * k.size * .7, k.side) : ''); if (!o) continue;
+        const w = .5 + .5 * Math.sin(T * k.beat + k.off), [X, Y] = beside(flown(q), k.side); put(g, X, Y, at.s * k.size * (.86 + .24 * w)); set(tail, 'fill-opacity', (.5 * o).toFixed(2)); set(glow, 'fill-opacity', ((.12 + .2 * w) * o).toFixed(2)); set(ray, 'fill-opacity', (w * w * o).toFixed(2)); set(ray, 'transform', `scale(${(.5 + .6 * w).toFixed(2)})`); const b = ((.55 + .45 * w) * o).toFixed(2); set(body, 'fill-opacity', b); set(body, 'stroke-opacity', b); }
+      for (const { e, i } of G.dust) { const on = live && t > TUNE.rise + .2 && t < TUNE.rise + TUNE.fly + 1.5, q = (t * .9 + i / 12) % 1, w = t - q * 1.5; show(e, on && w > TUNE.rise); if (on && w > TUNE.rise) { const [X, Y] = along(flown(w)); set(e, 'cx', f1(X + Math.sin(i * 5) * 9)); set(e, 'cy', f1(Y + q * q * 46 + Math.cos(i * 3) * 7)); set(e, 'opacity', (1 - q).toFixed(2)); } }
+      const since = mode === 'show' ? t - (calm ? 0 : TUNE.rise + TUNE.fly) : 99, dim = mode === 'fall' ? 1 - smooth(t / 1.4) : 1, beat = calm ? 1 : .8 + .2 * Math.sin(T * 1.9), out = mode === 'crack' ? 0 : mode === 'fall' ? 1 - smooth((t - 1.5) / 1) : calm && mode === 'show' ? smooth(t / 2) : 1;
+      show(G.halo, out > 0); put(G.halo, at.X, at.Y, at.s * (landed ? 1 + .06 * beat : .7)); set(G.halo, 'opacity', (out * dim * beat * (.55 + .45 * Math.max(D.night, fly ? .6 : 0))).toFixed(2));
+      show(G.body, out > 0); put(G.body, at.X, at.Y, at.s * (landed && since < .5 && !calm ? 1 + .3 * Math.sin(since / .5 * Math.PI) : 1), fly ? ` rotate(${f1(t * 150 % 360)})` : ` rotate(${calm ? 12 : f1(12 + Math.sin(T * .9) * 3)})`); set(G.body, 'opacity', out.toFixed(2)); show(G.rays, landed && dim > .05); set(G.rays, 'opacity', (.75 * dim * beat).toFixed(2)); set(G.ash, 'opacity', (1 - dim).toFixed(2));
+      const pop = mode === 'crack' ? t : since; for (const { e, a, v } of G.sparks) { const on = !calm && pop >= 0 && pop < TUNE.burst; show(e, on); if (on) { const k = mode === 'crack' ? 1.5 : .8, r = v * (1 - (1 - pop / TUNE.burst) ** 2) * h.s * 2.2 * k; set(e, 'cx', f1(h.X + Math.cos(a) * r)); set(e, 'cy', f1(h.Y + Math.sin(a) * r * .8 - (mode === 'crack' ? 40 * pop : 0) + 26 * pop * pop)); set(e, 'opacity', (1 - smooth((pop - .7) / .9)).toFixed(2)); } }
+      if (mode === 'crack' && t >= TUNE.burst || mode === 'fall' && t >= TUNE.dieOut) O.clear();
+    };
+    O.frame = dt => {
+      if (!mode) return;
+      t += dt; const T = D.clock;
+      if (mode === 'show' && fast()) O.skip();
+      if (mode === 'show' && t >= LAST[kind]) { stop(); if (kind === 'rainbow') { show(R.toy, false); R.k = 1; } begin('hang'); }
+      if (kind === 'eclipse') eclipse(dt, T); else { O.cover = Math.max(0, O.cover - dt / .6); if (kind === 'rainbow') rainbow(dt, T); else meteor(dt, T); }
+    };
+    O.ARCH = ARCH; O.BUDS = BUDS;
+    Object.defineProperties(O, { kind: { get: () => mode && kind }, mode: { get: () => mode }, t: { get: () => t }, at: { get: () => at }, still: { get: () => [...frozen.keys()] }, woken: { get: () => [...woken] },
+      up: { get: () => R ? R.up.filter(Boolean).length : 0 }, buds: { get: () => R ? R.buds.filter(Boolean).map(b => b.how) : [] }, passes: { get: () => passes }, brightness: { get: () => kind === 'star' ? .4 : 1 } });
+    return O;
   };
 })();
 </script>
@@ -2460,7 +2837,7 @@ CI.params = {
     const near = (a, b, r = .01) => (a = ((b - a + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI, Math.abs(a) < r ? 0 : a);
 
     D.cues = []; const turns = {};
-    const cue = D.cue = (a, kind, i = turns[kind] = (turns[kind] ?? -1) + 1) => { const all = Array.isArray(kind) ? kind : CI.voices.CUES[kind], c = { a, say: all[i % all.length], at: D.clock, done: false }; if (fast() || D.replay) c.done = true; else D.cues.push(c); return c; };
+    const cue = D.cue = (a, kind, i = turns[kind] = (turns[kind] ?? -1) + 1) => { const all = Array.isArray(kind) ? kind : CI.voices.CUES[kind], c = { a, say: all[i % all.length], at: D.clock, done: false, now: kind === 'meteor' }; if (fast() || D.replay) c.done = true; else D.cues.push(c); return c; };
     function* heard(c) { for (let t = 0; t < 9 && !c.done; t += D.dt) yield; }
     const hurry = () => fast() ? 2.4 : D.rate > 1 ? 1.5 : 1;
     function* wait(s) { for (let t = 0; t < s; t += D.dt) yield; }
@@ -2469,8 +2846,8 @@ CI.params = {
     function* walk(a, [x, y], speed) {
       a.lookUp = 0;
       while (true) {
-        const dx = x - a.x, dy = y - a.y, m = Math.hypot(dx, dy), s = speed * D.dt * hurry() * frail(a) * (a.hitched && offDuty(a) ? D.rate > 1 ? 1.8 : 1.3 : 1);
-        a.want = Math.atan2(dy, dx); a.stride = speed * frail(a);
+        const dx = x - a.x, dy = y - a.y, m = Math.hypot(dx, dy), s = speed * D.dt * hurry() * frail(a) * (a.rush > D.clock ? D.omen.TUNE.brisk : 1) * (a.hitched && offDuty(a) ? D.rate > 1 ? 1.8 : 1.3 : 1);
+        a.want = Math.atan2(dy, dx); a.stride = speed * frail(a) * (a.rush > D.clock ? D.omen.TUNE.brisk : 1);
         if (m <= s) { a.x = x; a.y = y; a.stride = 0; return; }
         a.x += dx / m * s; a.y += dy / m * s; yield;
       }
@@ -2583,7 +2960,7 @@ CI.params = {
       if (D.sky < DUSK || D.sky >= WAKE) return;
       for (const a of S.dolls) {
         if (a.rung === D.mind.lap || a.busy || a.way || a.leaving || a.away || a.hitched || a.hidden || a.load === 'flower' || D.wild.grabbing(a) || D.sky < DUSK + stagger(a) * .045) continue;
-        a.rung = D.mind.lap; const l = a.load; play(a, live(a)); a.load = l;
+        a.rung = D.mind.lap; const l = a.load; play(a, live(a)); a.load = l === 'rod' ? 0 : l;
       }
       if (D.rate > 1) for (const a of S.dolls) if (a.hitched && a.trip === 'out' && !a.busy && !a.leaving) { a.trip = 'back'; play(a, live(a)); }
     }
@@ -2891,16 +3268,19 @@ CI.params = {
       if (a.mate) {
         if (!a.boat) {
           yield* path(a, beachWay(a, b, 13), 6);
+          while (careful()) yield* net(a, b);
           while (!b.boarding) { b.call = true; look(a, [b.x, b.y]); yield; }
           a.boat = b; b.call = false;
         }
-        while (true) yield;
+        while (!(careful() && b.beached)) yield;
+        a.boat = null; yield* walk(a, side(b, 13), 6);
+        return;
       }
       if (!a.boat) {
         yield* path(a, beachWay(a, b, 15), 7);
         look(a, [b.x, b.y]);
         if (!D.target && !fast()) { yield* gaze(a, .6, state(b).reach > P.cautiousReach ? 3 : 1.5); a.lookUp = 0; }
-        while (!state(b).out) { look(a, D.target ? OUT : [b.x, b.y]); yield* wait(rnd(.4, .8)); a.nod = 0; }
+        while (!state(b).out) if (careful()) yield* net(a, b); else { look(a, D.target ? OUT : [b.x, b.y]); yield* wait(rnd(.4, .8)); a.nod = 0; }
         yield* patch(a, b);
         for (let t = 9; t > 0 && !b.call && S.dolls.some(o => o.ship === b && o.mate && !o.boat && !o.busy && !o.way && !o.hidden); t -= D.dt) yield;
         yield* shove(a, b);
@@ -2912,6 +3292,15 @@ CI.params = {
         if (b.call || b.mend || !state(b).out || i % 5 === 0 && state(b).reach < P.breakReach) yield* land(a, b);
         yield* sail(b, reachPoint(b, i), 3, .7);
       }
+    }
+    const careful = () => CI.engine.dread(D.world, 'sea') || D.world.weather.some(s => s.kind === 'storm' && s.ready);
+    function* net(a, b) {
+      const at = M.shore(b.slotAt + (a.mate ? 6 : -6), 5); if (!near2(a, at, 2)) yield* path(a, near2(a, at, 60) ? [at] : [...toSea(), at], 5.4);
+      a.want = Math.PI / 4; a.load = 'rod';
+      for (let i = 0; i < 5 && careful(); i++) { yield* wait(rnd(1.6, 3)); a.nod = 0; }
+      yield* wait(.4); a.load = 'fish';
+      yield* path(a, [M.exit('sea'), M.pass('sea', 15), dock(a)], 5); yield* unload(a); yield* wait(rnd(.6, 1.6));
+      yield* path(a, [...toSea(), side(b, a.mate ? 13 : 14)], 5.2);
     }
     function* shove(a, b) {
       yield* walk(a, [b.x, b.y], 6);
@@ -2926,7 +3315,7 @@ CI.params = {
       yield* unload(a);
       yield* wait(rnd(1, 2.4));
       if (b.mend) yield* patch(a, b); else yield* path(a, [...toSea(), side(b, 14)], 5.2);
-      while (!state(b).out) { look(a, [b.x, b.y]); yield* wait(rnd(1, 2)); a.nod = 0; }
+      while (!state(b).out) if (careful()) yield* net(a, b); else { look(a, [b.x, b.y]); yield* wait(rnd(1, 2)); a.nod = 0; }
       yield* shove(a, b);
     }
 
@@ -3249,7 +3638,7 @@ CI.params = {
       }
       const p = D.party; if (!p) return;
       const v = p.host, b = S.bonfire[v];
-      if (hit(GATHER) && !p.over) for (const a of S.dolls) if (a.village === v && !a.away && !a.busy && !a.way && !a.leaving && !a.hitched) { const l = a.load; play(a, live(a)); a.load = l; }
+      if (hit(GATHER) && !p.over) for (const a of S.dolls) if (a.village === v && !a.away && !a.busy && !a.way && !a.leaving && !a.hitched) { const l = a.load; play(a, live(a)); a.load = l === 'rod' ? 0 : l; }
       const burning = !p.over && D.sky > LIGHT && D.sky < DAWN;
       p.k = Math.max(0, Math.min(1, (p.k ?? (p.back && burning ? 1 : 0)) + (burning ? dt / 2.5 : -dt / 3)));
       if (burning) p.t += dt;
@@ -3424,6 +3813,7 @@ CI.params = {
     const { C } = CI.pieces, dolls = new Map(), parted = new Map();
     D.who = (id, v) => dolls.get(id) ?? parted.get(id) ?? { id, village: v, x: HOME[v].gate[0], y: HOME[v].gate[1], z: 0 };
     D.gone = []; D.count = {};
+    D.omen = CI.createOmen(S, D, { calm: calmMotion, wake: a => { if (!a.busy && !a.way) play(a, awaken(a)); }, cue: (a, what) => cue(a, what) });
     D.wild = CI.createWildlife(S, D, { calm: calmMotion, hurry, wintry, sunny });
     D.camp = v => {
       const w = D.world.villages[v], bed = CI.engine.beds(w), out = CI.engine.jobs(w).filter((j, i) => (j.stage === 'guest' || i >= bed) && !dolls.get(j.id)?.way).length;
@@ -3431,7 +3821,7 @@ CI.params = {
     };
     D.sync = (world, heirs = {}) => {
       CI.voices.remember(D.mind, [], null, world);
-      D.world = world; S.show(world);
+      D.world = world; S.show(world); D.omen.sync(world);
       const stay = new Set();
       for (const v of CI.engine.VID) {
         const js = CI.engine.jobs(world.villages[v]), seen = D.count[v] = { cart: 0, craft: 0 };
@@ -3497,7 +3887,7 @@ CI.params = {
     };
     D.glance = (a, see, id = a.village, s = 3) => {
       const w = D.world, near = kind => CI.engine.VID.find(v => v !== id && (kind === 'drop' ? Object.keys(CI.engine.DROPS) : [kind]).some(k => D.mind.past[`${k}/${v}`] !== undefined && w.day - D.mind.past[`${k}/${v}`] <= P.taleDays));
-      const at = { sea: () => OUT, store: () => M.store(id), pile: () => M.pile(id), fire: () => M.fire(id), gate: () => HOME[id].gate, temple: () => M.temple.c, carving: () => M.carving.c, winter: () => HOME[near('winter')]?.c, warm: () => HOME[near('warm')]?.c, drop: () => HOME[near('drop')]?.c }[see] ?? (M.stalls[see] ? () => M.stalls[see].c : () => null);
+      const at = { sea: () => OUT, store: () => M.store(id), pile: () => M.pile(id), fire: () => M.fire(id), gate: () => HOME[id].gate, temple: () => M.temple.c, carving: () => M.carving.c, arch: () => D.omen.tint(a), winter: () => HOME[near('winter')]?.c, warm: () => HOME[near('warm')]?.c, drop: () => HOME[near('drop')]?.c }[see] ?? (M.stalls[see] ? () => M.stalls[see].c : () => null);
       const to = see === 'up' ? null : at();
       if (see === 'up' || to) a.glance = { up: see === 'up', to, until: D.clock + s };
     };
@@ -3509,8 +3899,8 @@ CI.params = {
       const place = a.hidden ? 'bed' : a.away ? 'away' : a.boat ? 'boat' : near2(a, h.ground.c, h.ground.r + 4) ? 'field' : id !== 'sea' && near2(a, M.works[id].c, M.works[id].r + 6) ? 'works' : Math.hypot(x, y) < M.plaza ? 'plaza' : 'road';
       return { me: a.id, w, v, id, day: w.day, days: a.passing == null && v.people[i].from !== undefined ? Math.min(v.people[i].daysHere, w.day - v.people[i].from) : v.people[i].daysHere, stage: j.stage, job: j.job, place, load: a.load, wild: D.wild.seen(a), still: !a.stride, night: D.night > .5, hour: D.sky >= DUSK && D.sky < SLEEP ? 'dusk' : D.sky >= SLEEP && D.sky < WAKE ? 'deep' : 'day', mind: D.mind, asleep: place === 'bed' ? S.dolls.filter(o => o !== a && o.village === id && o.hidden).length : 0,
         stars: a.sit && D.vigil ? { pair: D.vigil.ids.length > 1, first: D.vigil.ids[0] === a.id, both: D.vigil.sat > 1 } : null,
-        boat: a.ship ? state(a.ship) : null, mate: !!a.mate, pulling: !!(a.hitched && a.stride && !a.apart), waits: j.job === 'craft' && place === 'plaza' && !a.load && !p && !offDuty(a) && waiting(a),
-        ashore: S.boats.every(b => b.beached), hauled: !S.loot[id], empty: !!(a.hitched && !a.apart && a.trip === 'back' && !a.cart.cargo.length),
+        boat: a.ship ? state(a.ship) : null, trusts: CI.engine.believes(w, i), mate: !!a.mate, pulling: !!(a.hitched && a.stride && !a.apart), waits: j.job === 'craft' && place === 'plaza' && !a.load && !p && !offDuty(a) && waiting(a),
+        ashore: S.boats.every(b => b.beached), bloomed: D.omen.buds.includes('open'), tinted: !!D.omen.tint(a), hauled: !S.loot[id], empty: !!(a.hitched && !a.apart && a.trip === 'back' && !a.cart.cargo.length),
         fire: !!(p && p.k > 0), party: lit ? { host: p.host, near: near2(a, M.fire(p.host), 30), awed: p.beat == null && !!p.tale.cause && p.t > 10.5, dancing: p.beat != null } : null,
         last: m && D.mind.lap === m.lap + 1 && D.sky < CALL ? m : null };
     };
@@ -3540,6 +3930,11 @@ CI.params = {
       if (to) { yield* path(a, trail(a, to), 12); a.indoor = false; }
       yield* act;
     }
+    function* awaken(a) {
+      a.busy = true; yield* wait(rnd(.1, 1.4)); emerge(a); a.jump = 0; look(a, [0, 0]); yield* wait(.4); a.lookUp = 1;
+      yield* until(() => !D.omen.over(a.x, a.y)); yield* wait(rnd(.6, 2)); a.lookUp = 0;
+      yield* live(a);
+    }
     const react = (a, act, to) => { a.busy = true; play(a, a.hidden ? roused(a, act, to) : act); };
     const cast = (v, act) => { for (const a of S.dolls) { if (a.leaving || held(a)) continue; if (a.village === v && !a.away && !a.way && !a.boat && !a.hitched) react(a, act(a)); else a.shock = !a.hidden; } };
     const stage = e => { D.cause = e.cause; D.alarm = D.clock + 25; D.hit = [e.x, e.y]; D.ringAt = 0; D.jolt = 0; D.splashAt = 0; };
@@ -3548,6 +3943,16 @@ CI.params = {
       const landed = events.find(e => e.type === 'gift-landed');
       D.world = world;
       if (landed) unpack(landed);
+      for (const e of events) {
+        if (e.type === 'omen-began') { D.omen.begin(world); D.mind.omen.light = D.night < .4; if (e.trust) D.alarm = D.clock + 25; else D.tell?.(`${{ eclipse: '天暗了', rainbow: '彩虹架起來了', star: '流星落下來了' }[e.omen]}，沒有人抬頭。他們不信你說的話了`); }
+        if (e.type === 'omen-kept') {
+          if (e.omen === 'rainbow' && e.moved) D.mind.vow = world.day;
+          D.omen.end('kept', e); const more = e.trust > e.was ? '信你的人變多了' : '';
+          D.tell?.(e.omen === 'rainbow' ? e.moved ? '你答應平安，守住了。花開了，怕你的人更敬愛你' : `你答應平安，守住了。沒有人怕你，花苞沒有開${more && `。${more}`}` : `${e.omen === 'star' ? '你說有事要發生，真的發生了' : '你說災難要來，真的來了'}${more && `。${more}`}`);
+        }
+        if (e.type === 'omen-failed') { D.omen.end('failed', e); D.tell?.(`${e.omen === 'star' ? '流星熄了' : '你說災難要來'}，什麼也沒發生${e.trust < e.was ? '。信你的人變少了' : ''}`); }
+        if (e.type === 'omen-broken') { D.omen.end('broken', e); D.tell?.('你才答應平安，就降了災。彩虹垮了，沒有人信你了'); }
+      }
       for (const e of events) if (/^paint-/.test(e.type)) {
         const v = e.village, over = world.villages[v].unpaid < P.fadeDays;
         if (D.fix[v] && !over) mended(D.fix[v]);
@@ -3592,7 +3997,7 @@ CI.params = {
     D.drop = (kind, [x, y], to, z, scale = 1) => { S.shape(kind); D.block = { x, y, from: [x, y], to, z, z0: z, v: 0, scale }; S.block.style.display = ''; };
 
     D.frame = (dt, world, turning) => {
-      D.dt = dt; D.world = world; D.clock += dt; D.jolt += dt; D.splashAt += dt; D.ringAt += dt;
+      D.dt = dt; D.world = world; D.clock += dt; D.omen.frame(dt); D.jolt += dt; D.splashAt += dt; D.ringAt += dt;
       D.storm += Math.max(-dt / 6, Math.min(dt / 2.2, D.target - D.storm));
       const s = Math.max(0, D.storm), T = D.clock;
 
@@ -3634,7 +4039,7 @@ CI.params = {
       const hill = (u, a, b) => Math.max(0, Math.min(1, (u - a) / (b - a)));
       D.night = hill(D.sky, .55, .71) * (1 - hill(D.sky, .93, 1));
       S.setDusk(hill(D.sky, .49, .57) * (1 - hill(D.sky, .62, .71)));
-      D.clear = (D.clear ?? 0) + Math.max(-dt / 3, Math.min(dt / .5, (S.lit || D.block || D.engraving || D.target === 0 && D.ringAt < 35 ? 1 : 0) - (D.clear ?? 0)));
+      D.clear = (D.clear ?? 0) + Math.max(-dt / 3, Math.min(dt / .5, (S.lit || D.block || D.engraving || D.target === 0 && D.ringAt < 35 ? 1 : D.omen.showing ? D.omen.brightness : 0) - (D.clear ?? 0)));
       let chill = 0, shine = 0;
       for (const v of CI.engine.VID) {
         const ease = (map, on, up, down) => { const x = map[v] ?? 0; return map[v] = Math.max(0, Math.min(1, x + (on ? dt / up : -dt / down))); };
@@ -3651,8 +4056,8 @@ CI.params = {
         if (w || was[1]) { const p = S.sunrise(v), e = w * w * (3 - 2 * w); show(p.el, w > 0); set(p.in, 'transform', `translate(0 ${f1((1 - e) * 60)}) scale(${e.toFixed(2)})`); set(p.rays, 'transform', `rotate(${f1(T * 9 % 360)})`); }
       }
       const gust = s ? 1 + .06 * Math.sin(T * 1.7) : 1;
-      set(S.dark, 'opacity', Math.min(.74, 1 - (1 - .4 * Math.min(1, s) * gust) * (1 - .16 * chill) * (1 - .62 * D.night * (1 - D.clear * .66))).toFixed(3));
-      D.glow = Math.max(Math.max(0, Math.min(1, s * 1.6 - .6)), Math.min(1, D.night * 2.2), chill * .9);
+      set(S.dark, 'opacity', Math.min(.74, 1 - (1 - .4 * Math.min(1, s) * gust) * (1 - .16 * chill) * (1 - .62 * D.night * (1 - D.clear * .66)) * (1 - D.omen.TUNE.dim * D.omen.cover)).toFixed(3));
+      D.glow = Math.max(Math.max(0, Math.min(1, s * 1.6 - .6)), Math.min(1, D.night * 2.2), chill * .9, D.omen.cover);
       S.setGlow(D.glow);
       for (const v of CI.engine.VID) { const o = D.dim[v] ?? 1, to = D.sky >= SLEEP && D.sky < WAKE && !hosting(v) && D.clock > D.alarm ? .5 : 1; if (o !== to) S.dim(v, D.dim[v] = Math.abs(to - o) < .01 ? to : o + (to - o) * Math.min(1, dt / 1.6)); }
       show(S.weather, !!(s || chill || shine));
@@ -3688,7 +4093,7 @@ CI.params = {
         b.roll += ((wet * Math.sin(q * 1.1 + b.id) * (2 + s * 15) + (b.beached ? -7 : 0)) - b.roll) * Math.min(1, dt * 7);
       }
       repairs(dt); kin();
-      for (const a of S.dolls) { if (a.shock && D.ringAt * RING > Math.hypot(a.x - D.hit[0], a.y - D.hit[1])) { a.shock = false; a.jump = 0; } a.co.next(); }
+      for (const a of S.dolls) { if (D.omen.holds(a)) continue; if (a.shock && D.ringAt * RING > Math.hypot(a.x - D.hit[0], a.y - D.hit[1])) { a.shock = false; a.jump = 0; } a.co.next(); }
       if (D.gone.length) { for (const a of D.gone) S.dropDoll(a); D.gone = []; }
       D.wild.frame(dt, turning);
       for (const id in S.carts) {
@@ -3760,11 +4165,12 @@ CI.params = {
   function* run({ world, view = {} }, away) {
     const secs = Math.min(away, P.awayMost * DAY), end = world.time + secs, first = world.day, step = Math.max(1, Math.ceil(secs / DAY / SHOTS));
     const mind = CI.voices.createMind(view.mind), seen = { ...view.fest?.seen }, shown = { ...view.fest?.shown }, sky0 = view.sky ?? .02, tally = view.recap ?? blank(world); delete tally.said;
-    let w = world, opened = !!view.opened || grown(w), dusk = w.time + ((H.CALL - sky0 + 1) % 1 || 1) * DAY, night = null; const shots = [];
+    const held = world.omen?.on, hung = w => !held ? w : { ...w, omen: { ...w.omen, on: { ...held, until: held.until + w.time - world.time } } };
+    let w = held ? { ...world, omen: { ...world.omen, on: null } } : world, opened = !!view.opened || grown(w), dusk = w.time + ((H.CALL - sky0 + 1) % 1 || 1) * DAY, night = null; const shots = [];
     while (w.time < end) {
       const r = E.stepTime(w, Math.min(end, (w.day + 1) * DAY, dusk) - w.time), day = w.day;
       CI.voices.remember(mind, r.events, w, r.world); count(tally, r.events, r.world); w = r.world;
-      if (w.day !== day) { opened ||= grown(w); if ((w.day - first) % step === 0) shots.push(w); }
+      if (w.day !== day) { opened ||= grown(w); if ((w.day - first) % step === 0) shots.push(hung(w)); }
       if (w.time >= dusk) {
         dusk += DAY; const v = VID.filter(v => H.waiting(w, v, seen)).reduce((p, q) => p === null || (shown[q] ?? 0) < (shown[p] ?? 0) ? q : p, null);
         night = v && { host: v, joy: w.villages[v].feast.joy, tale: w.villages[v].feast.tale }; if (v) seen[v] = shown[v] = w.villages[v].feast.day;
@@ -3776,7 +4182,7 @@ CI.params = {
     mind.passing = {};
     mind.byes = mind.byes.filter(b => b.what === 'wait');
     tally.away += away; tally.days += w.day - first;
-    if (shots.at(-1) !== w) shots.push(w);
+    const last = shots.at(-1)?.time === w.time; w = hung(w); if (!last) shots.push(w);
     const { old, ...rest } = view, on = night && sky > H.CALL && sky < H.DAWN ? { ...night, t: Math.max(0, sky - H.LIGHT) * DAY, from: null } : null;
     const way = (sky - sky0 + 1) % 1;
     return { world: w, view: { ...rest, sky, fest: { seen, shown, on }, mind, opened, recap: tally }, shots, turns: way < .5 ? way + 1 : way };
@@ -3937,13 +4343,13 @@ CI.params = {
         setTimeout(() => { block.classList.remove('away', 'fresh'); }, 700);
         return;
       }
-      const s = block.firstElementChild.getBoundingClientRect();
+      const s = block.querySelector('svg').getBoundingClientRect();
       ghost.classList.add('home');
       ghost.style.transform = `translate(${s.left + s.width / 2}px, ${s.top + s.height * 2 / 3}px) scale(1.45)`;
       setTimeout(() => { if (!drag) { ghost.hidden = true; } ghost.classList.remove('home'); block.classList.remove('away'); }, 240);
     };
     for (const block of blocks) block.addEventListener('pointerdown', e => {
-      if (drag || fingers.size || !e.isPrimary || e.button > 0 || block.classList.contains('away')) return;
+      if (drag || fingers.size || !e.isPrimary || e.button > 0 || block.classList.contains('away') || block.classList.contains('said')) return;
       e.preventDefault();
       drag = { id: e.pointerId, ok: false, block, kind: block.dataset.kind };
       try { block.setPointerCapture(e.pointerId); } catch {   }
@@ -3957,7 +4363,7 @@ CI.params = {
     addEventListener('pointercancel', e => end(e, false));
     for (const t of [stage, box]) t.addEventListener('contextmenu', e => e.preventDefault());
 
-    return { refresh() { if (drag?.last) move(drag.last); } };
+    return { get busy() { return !!drag; }, refresh() { if (drag?.last) move(drag.last); } };
   };
 })();
 </script>
@@ -3979,6 +4385,30 @@ CI.params = {
   const TOYS = { 'drop-fish': '魚', 'drop-wood': '木材', 'drop-ore': '礦石', storm: '風浪', winter: '寒冬', warm: '晴暖' };
   const HOLDS = { storm: '拖到海面放開', winter: '拖到有村子的一角放開', warm: '拖到有村子的一角放開' };
   for (const k in TOYS) $(k.startsWith('drop') ? 'gifts' : 'skies').insertAdjacentHTML('beforeend', `<div class="block" data-kind="${k}" role="img" aria-label="${TOYS[k]}積木，${HOLDS[k] ?? '拖到村子附近放開'}"><svg viewBox="-23 -36 46 46">${CI.pieces.blockArt(1.33, k)}</svg><span>${TOYS[k]}</span></div>`);
+
+  const span = k => `遊戲 ${P.omenDays[k]} 天`, WORDS = {
+    eclipse: ['日食', '災難要來', '內降災', '罩住三村', () => '你說過災難要來，還沒有來'],
+    rainbow: ['彩虹', '答應平安', '不降災', '架在世界中央', w => { const n = E.vowed(w); return `你答應過平安，${n ? `守了 ${n} 天` : '今天剛開始守'}`; }],
+    star: ['流星', '有事要發生', '內做件事', '劃過三村', () => '你說過有事要發生，還沒有發生'],
+  };
+  $('words').innerHTML = Object.entries(WORDS).map(([k, [name, says, need, where]]) => `<div class="block" data-kind="${k}" role="img" aria-label="${name}，說的是${says}，${span(k)}${need}才算數。拖到世界上放開，${where}"><b><svg viewBox="-23 -36 46 46">${CI.pieces.blockArt(1.33, k)}</svg>${name}</b><span>${says}<br>${span(k)}${need}</span></div>`).join('');
+
+  const SIGN = { true: ['神蹟', '<path d="M8.5 1.5L15.5 5.2V12L8.5 15.8L1.5 12V5.2Z" fill="#f0dcb4"/><path d="M1.5 5.2L8.5 9L15.5 5.2M8.5 9V15.8" fill="none" stroke="#8a6038" stroke-width="1.3"/>'], false: ['徵兆', '<circle cx="8.5" cy="8.5" r="7" fill="#15100d" stroke="#d9a441" stroke-width="2.2"/>'] };
+  let turned = null;
+  function flip(to) {
+    if (to === turned) return; turned = to;
+    const [name, art] = SIGN[to]; $('box').classList.toggle('turned', to);
+    $('flip').innerHTML = `<svg viewBox="0 0 17 17" aria-hidden="true">${art}</svg><span>${name}</span>`; $('flip').setAttribute('aria-label', `翻到${name}那一面`); $('flip').setAttribute('aria-pressed', to);
+    $('gods').inert = to; $('omens').inert = !to;
+  }
+  $('flip').addEventListener('click', () => { if (!input.busy) flip(!turned); });
+  flip(false);
+  let promised = null;
+  function promise() {
+    const on = world.omen.on?.kind ?? ''; if (on === promised) return; promised = on;
+    for (const b of $('words').children) { b.classList.toggle('said', !!on); b.setAttribute('aria-disabled', !!on); }
+    $('promise').textContent = on ? `你說了${WORDS[on][0]}，等它有結果，才能再說下一句` : `說到做到，他們信你；落空，少信一點。1 天是現實 ${Math.round(P.daySeconds / 60)} 分鐘`;
+  }
 
   const size = () => { const r = $('stage').getBoundingClientRect(); if (r.width && r.height) { S.resize(r.width, r.height); seen(); } };
 
@@ -4016,7 +4446,7 @@ CI.params = {
   let news = 0;
   let hinted = 0;
   const say = text => { const t = text ?? (news > 0 ? null : HINT[learned] ?? ''); if (t === null) return; if ($('hint').textContent !== t) hinted = 0; $('hint').textContent = t; $('hint').hidden = !t; };
-  const EDITION = 'v1.3.2';
+  const EDITION = 'v1.4.0';
   $('edition').textContent = EDITION;
   function corner(dt) {
     const far = V.z < V.MIN * 1.35; hinted = far && !news ? hinted + dt : 0;
@@ -4032,7 +4462,7 @@ CI.params = {
   function seen() {
     const far = V.z < V.MIN * 1.35;
     const at = far ? facing() : PLACE.reduce((a, b) => Math.hypot(a[1] - V.f[0], a[2] - V.f[1]) <= Math.hypot(b[1] - V.f[0], b[2] - V.f[1]) ? a : b);
-    const name = aiming ? `落在${aiming}` : at[0]; if ($('front').textContent !== name) $('front').textContent = name;
+    const name = WORDS[aiming] ? WORDS[aiming][3] : aiming ? `落在${aiming}` : at[0]; if ($('front').textContent !== name) $('front').textContent = name;
     const label = V.z < V.MIN * 1.08 ? '拉近' : '全景';
     if ($('zoom').textContent !== label) $('zoom').textContent = label;
     $('again').hidden = label !== '拉近';
@@ -4080,7 +4510,7 @@ CI.params = {
   function stock(v, w = world) {
     const { stock: s, people, gold } = w.villages[v], use = E.use(w, w.villages[v]), some = x => units(x) || '0 份';
     const line = (g, name, verb) => { const d = s[g] / use[g]; return `${name}${s[g] >= .05 && s[g] < 1 ? '' : ' '}${some(s[g])}，${d < 1 ? `不夠${verb}一天` : `夠${verb}約 ${d < 10 ? Math.round(d * 2) / 2 : Math.round(d)} 天`}`; };
-    return `${TOWN[v]}的倉庫\n${line('fish', '食物', '吃')}\n${line('wood', '木材', '燒')}\n${line('ore', '礦石', '用')}\n${people.length} 人，金幣 ${Math.round(gold)}${gift(v, w)}`;
+    return `${TOWN[v]}的倉庫\n${line('fish', '食物', '吃')}\n${line('wood', '木材', '燒')}\n${line('ore', '礦石', '用')}\n${people.length} 人，金幣 ${Math.round(gold)}${gift(v, w)}${E.prepared(w, v) > 0 ? `\n信你的人另外存了柴${E.dread(w, v) ? '，怕災難真的來' : ''}` : ''}`;
   }
   const STORY = { storm: '你那場風浪', winter: '你那場寒冬', warm: '你給的晴暖', 'drop-fish': '你空投的魚', 'drop-wood': '你空投的木材', 'drop-ore': '你空投的礦石', boat: '村裡的船出海', cart: '村裡的貨車上路', came: '有人搬來住', house: '新屋落成' };
   const CHEER = { house: '新屋落成', raise: '房屋翻新' };
@@ -4094,7 +4524,7 @@ CI.params = {
   function belief(w = world) {
     const f = w.faith, face = E.faceOf(f), n = x => Math.round(x), lean = f.dependence >= 15 ? `\n有些人等著你給，少做 ${Math.max(1, Math.round(P.lazy * f.dependence / 10))} 成的事` : '';
     const { legend, proof } = w.era, said = !legend ? '' : `\n${proof ? { held: '親眼看過你，和木刻一樣', broken: '親眼看過你，和木刻不一樣', bad: '親眼看過你，木刻對了一半', good: '親眼看過你，木刻對了一半', first: '沒有聽過你，是自己認識你的' }[proof.how] : legend === 'blank' ? '這一代沒有聽過你' : '這一代只看過木刻，還沒親眼看過你'}`;
-    return `子民眼中的你：${FACES[face][0]}\n敬愛 ${n(f.love)}，敬畏 ${n(f.fear)}\n${FACES[face][1]}${lean}${said}`;
+    return `子民眼中的你：${FACES[face][0]}\n敬愛 ${n(f.love)}，敬畏 ${n(f.fear)}\n${FACES[face][1]}${lean}${said}${w.omen.on ? `\n${WORDS[w.omen.on.kind][4](w)}` : ''}`;
   }
   function tell() {
     tip.hidden = !asked;
@@ -4137,6 +4567,7 @@ CI.params = {
     const tail = Math.max(-half + 16, Math.min(half - 16, x - cx)).toFixed(0); if (tail !== v.tail) v.el.style.setProperty('--tail', `${v.tail = tail}px`);
     if (under !== v.was) v.el.classList.toggle('under', v.was = under);
   }
+  const onScreen = a => { const [w, h] = room(), [x, y] = spot(a); return x > w * .05 && x < w * .95 && y > h * .1 && y < h * .9; };
   function inView(a) {
     const [w, h] = room(), [x, y] = spot(a);
     if (a.off && !a.hidden || a.leaving || x < w * .1 || x > w * .9 || y < Math.max(h * .2, (lab?.top ?? 0) + 84) || y > h * .82) return false;
@@ -4157,27 +4588,35 @@ CI.params = {
   }
   function telling() {
     if (!D.cues.length) return; const [w, h] = room(), quiet = S.dolls.some(a => a.solo && !a.hidden && !a.off), seen = ({ a }) => { const [x, y] = spot(a); return (!quiet || a.solo) && x > 20 && x < w - 20 && y > Math.max(70, lab?.top ?? 0) && y < h; };
-    D.cues = D.cues.filter(c => V.tier !== 'far' && !c.a.hidden && D.clock - c.at < 12 || !(c.done = true));
+    D.cues = D.cues.filter(c => V.tier !== 'far' && c.still?.() !== false && !c.a.hidden && D.clock - c.at < 12 || !(c.done = true));
     const c = D.cues.find(seen); if (!c) return;
-    const mine = voices.find(v => v.a === c.a && v.stay - v.t > VO.RISE); if (mine) { if (!must(mine)) rise(mine); return; }
+    const mine = voices.find(v => v.a === c.a && v.stay - v.t > VO.RISE); if (mine && c.now && !mine.bye) hush(mine); else if (mine) { if (!must(mine)) rise(mine); return; }
     if (voices.length > 1) { const v = voices.find(v => v.stay - v.t <= VO.RISE) ?? voices.find(v => !must(v)); if (!v) return; hush(v); }
     D.cues = D.cues.filter(o => o !== c); speak(c.a, { say: c.say, when: () => true }, null, null, c); pause = Math.max(pause, 8);
+  }
+  const trailing = (k = .15) => D.omen.mode === 'show' && Math.min(...D.omen.twins) > k;
+  function follow() {
+    if (!trailing(.5)) { if (!D.omen.showing) follow.done = false; return; }
+    if (follow.done || V.tier === 'far') return;
+    const up = new Set([...D.omen.still, ...D.omen.woken]), him = D.omen.t > 3.9 && S.dolls.find(a => a.sit && D.vigil?.ids.includes(a.id) && onScreen(a));
+    const a = S.dolls.find(a => up.has(a) && !a.hidden && !a.sit && a.lookUp && inView(a)) ?? (him || null); if (!a) return;
+    follow.done = true; Object.assign(D.cue(a, 'twins'), { still: () => trailing(), now: a === him });
   }
   function chatter(dt) {
     const g = D.vigil; if (g && !g.heard && g.sat >= g.ids.length) { g.heard = true; pause = Math.min(pause, 4); }
     if (S.lit) { voices.forEach(hush); return; }
     if (V.tier === 'far') { for (const v of voices) if (!v.bye) hush(v); pause = Math.max(pause, VO.PACE.first); }
     if (!D.block && !asked && $('ask').hidden && voices.filter(v => v.bye).length < 2) parting();
-    if (!D.block && !asked && $('ask').hidden) telling();
+    if (!D.block && !asked && $('ask').hidden) { follow(); telling(); }
     for (const v of voices) {
       if ((v.t += dt) > v.stay) { hush(v); continue; }
       if (v.bye) { if (v.bye.what !== 'bye' && !D.mind.byes.includes(v.bye)) rise(v); }
-      else if (v.cue) { if (v.stay - v.t <= VO.RISE) v.cue.done = true; }
-      else if ((v.check -= dt) <= 0) { v.check = .5; const c = D.hear(v.a); if (!c) { hush(v); continue; } if (v.t > 2 && !v.line.when(c)) rise(v); }
+      else if (v.cue) { if (v.stay - v.t <= VO.RISE) v.cue.done = true; else if (v.cue.still?.() === false) rise(v); }
+      else if ((v.check -= dt) <= 0) { v.check = .5; const c = D.hear(v.a); if (!c) { hush(v); continue; } if (v.t > 2 && !(v.line.hold ?? v.line.when)(c)) rise(v); }
       trail(v);
     }
     if (voices.length > 1) { const [p, q] = voices; if (crash([...p.box, p.half * 2, p.tall], [...q.box, q.half * 2, q.tall]) && !(must(p) && must(q))) rise(must(p) ? q : p); }
-    if (V.tier === 'far' || D.block || asked || !$('ask').hidden || D.rate > P.daySeconds || S.dolls.some(a => a.solo && !a.hidden && !a.off) || (pause -= dt) > 0 || voices.length > 1) return;
+    if (V.tier === 'far' || D.block || D.omen.showing || asked || !$('ask').hidden || D.rate > P.daySeconds || S.dolls.some(a => a.solo && !a.hidden && !a.off) || (pause -= dt) > 0 || voices.length > 1) return;
     const said = VO.murmur(D.mind, S.dolls.filter(inView).map(D.hear).filter(Boolean));
     if (said) speak(S.dolls.find(a => a.id === said.c.me), said.line, said.c);
     pause = !said ? 3 : said.line.reply ?? VO.gap() + (said.c.hour === 'deep' && !said.c.party ? 6 : 0);
@@ -4194,11 +4633,16 @@ CI.params = {
       if (back) hop();
       if (recap && !later()) read();
       $('ghost-art').innerHTML = CI.pieces.blockArt(1.33, kind);
+      if (WORDS[kind]) { if (V.z > V.MIN * 1.08 && !(kind === 'star' && watching())) cam.overview(); return; }
       let room = 0;
       for (let i = 1; i < 8; i++) for (let j = 1; j < 10; j++) if (E.canPlace({ kind, ...(([x, y]) => ({ x, y }))(V.pick(V.W * i / 8, V.H * j / 10)) })) room++;
       if (room < 6 && V.z > V.MIN * 1.08) cam.overview();
     },
     onAim(kind, at) {
+      if (WORDS[kind]) {
+        const ok = !!at && Math.abs(at[0]) <= M.HALF && Math.abs(at[1]) <= M.HALF && !world.omen.on;
+        S.light(ok ? 'all' : null); S.aim.setAttribute('opacity', 0); aiming = ok ? kind : ''; seen(); return ok;
+      }
       const to = at && kind ? E.target({ kind, x: at[0], y: at[1] }) : null, ok = !!to;
       const on = !!at && Math.abs(at[0]) <= M.HALF && Math.abs(at[1]) <= M.HALF;
       S.light(!ok ? null : kind === 'storm' ? kind : `${E.DROPS[kind] ? 'drop' : 'corner'}-${to.village}`);
@@ -4209,7 +4653,7 @@ CI.params = {
       return ok;
     },
     onDrop(kind, [x, y], z, scale) {
-      cast(kind, [x, y], z, scale);
+      if (WORDS[kind]) foretell({ x, y, z, scale }, kind); else cast(kind, [x, y], z, scale);
     },
   });
   function cast(kind, [x, y], z, scale) {
@@ -4220,6 +4664,13 @@ CI.params = {
     D.drop(kind, [x, y], to, z, scale);
   }
   const waiting = [];
+  const watching = () => !!D.vigil && S.dolls.some(a => a.sit && D.vigil.ids.includes(a.id) && onScreen(a));
+  function foretell(from, kind = 'eclipse') {
+    const r = E.foretell(world, kind); if (!r.events.length) return;
+    world = r.world; D.omen.from = from ?? null; D.on(r.events, world); save();
+    slow = SLOW; lab?.dropped(); flip(false); promise();
+    for (const v of voices) if (!v.bye) rise(v); D.mind.hot = D.mind.t; pause = VO.PACE.after;
+  }
 
   const settled = () => { opened ||= CI.away.grown(world); };
   const rate = () => slow > 0 ? 1 : Math.max(speed, opened ? 1 : P.daySeconds / P.openingSeconds);
@@ -4322,7 +4773,7 @@ CI.params = {
     V.setAngle(goal());
     if (far) { cam.overview(); cam.look([0, 0], V.MIN); } else { cam.fly(V.OPEN, SPOT[side()]); cam.look(SPOT[side()]); } size();
     news = 0; say(); lab?.dial();
-    back = null; recap = view.recap ?? null; card();
+    back = null; recap = view.recap ?? null; card(); flip(false); promised = null; promise();
     if (view.old && w.day && !recap) tell1('庫存搬進倉庫了，點倉庫就看得到。廣場留給營火', 'barn');
   }
 
@@ -4360,7 +4811,7 @@ CI.params = {
     if (asked && (until -= dt) <= 0) { asked = null; tell(); }
     if (r.events.length) D.on(r.events, world); else if (world.day !== day) D.sync(world);
     if (news > 0 && (news -= dt) <= 0) { news = 0; say(); }
-    corner(dt);
+    corner(dt); promise();
     const turning = !!turn;
     if (turning) stepTurn(dt);
     const moved = cam.step(dt);
@@ -4379,7 +4830,7 @@ CI.params = {
   pickUp(CI.store.load());
   new ResizeObserver(size).observe($('stage'));
   CI.ready?.({ get S() { return S; }, get D() { return D; }, get voices() { return voices; }, set pause(v) { pause = v; }, speak, inView, cam, save, open, comeBack, get back() { return back; }, get recap() { return recap; }, sentence, stock, square, belief, get world() { return world; }, set world(w) { world = w; settled(); D.sync(w); lab?.dial(); }, get opened() { return opened; },
-    get slow() { return slow; }, set slow(v) { slow = v; }, get speed() { return speed; }, set speed(v) { speed = v; }, get easy() { return easy; }, get after() { return after; }, cast, turnOver });
+    get slow() { return slow; }, set slow(v) { slow = v; }, get speed() { return speed; }, set speed(v) { speed = v; }, get easy() { return easy; }, get after() { return after; }, cast, foretell, flip, turnOver });
   requestAnimationFrame(frame);
 })();
 </script>
