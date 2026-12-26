@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#5c4030">
-<meta name="build" content="913d26ea2230">
+<meta name="build" content="7a6215b98ff9">
 <style>
 :root{color-scheme:dark;--safe:env(safe-area-inset-bottom)}
 *{box-sizing:border-box;min-width:0}
@@ -247,7 +247,7 @@ CI.params = {
 </script>
 <script>
 (() => {
-  const HALF = 250, k = HALF / 250, R = Math.SQRT1_2;
+  const HALF = 325, k = HALF / 250, R = Math.SQRT1_2;
   const at = (x, y) => [x * k, y * k];
 
   const SHORE = [at(250, 74), at(167, 167), at(74, 250)];
@@ -263,7 +263,7 @@ CI.params = {
   const BANK = [[-7, -21.5], [23, -3], [5, 20.5], [-23, 1]], POND = [0, -.5, 17.5, 15];
   const village = ([x, y], out, side, spots = SPOTS) => {
     const c = at(x, y), near = ([a, b]) => [c[0] + a * out[0] + b * side[0], c[1] + a * out[1] + b * side[1]];
-    const g = near(GROUND.map(v => v * Math.max(1, k)));
+    const g = near(GROUND);
     return { c, near, gate: near(GATE), lots: LOTS.map(near), tents: TENTS.map(near),
       ground: { c: g, r: 28 },
       spots: spots.map(([a, b]) => [g[0] + a, g[1] + b]) };
@@ -276,9 +276,9 @@ CI.params = {
   const around = (v, a) => a.map(([x, y]) => [V[v].ground.c[0] + x, V[v].ground.c[1] + y]);
   const WORKS = { sea: { c: at(194, 194), r: 31 }, forest: { c: at(202, -196), r: 27 }, mine: { c: at(-190, -184), r: 25 } };
 
-  const pq = (p, q) => at((p + q) * R, (q - p) * R);
+  const pq = (p, q) => [(p + q) * R, (q - p) * R];
   const STALLS = { fish: { c: pq(-21, 45), post: pq(-28, 52) }, wood: { c: pq(49, 19), post: pq(56, 26) }, ore: { c: pq(21, -31), post: pq(28, -38) } };
-  const TEMPLE = { c: at(-5, -5), r: 15 };
+  const TEMPLE = { c: [-5, -5], r: 15 };
   const curve = ([a, b, c], t) => [0, 1].map(i => (1 - t) ** 2 * a[i] + 2 * t * (1 - t) * b[i] + t * t * c[i]);
   const poly = [...Array(25)].map((_, i) => curve(SHORE, i / 24)).concat([[HALF, HALF]]);
   const inside = (poly, x, y) => {
@@ -293,6 +293,20 @@ CI.params = {
   const SURF = [cut(.006, .006), cut(.006, .994), cut(.994, .994)];
   const LEN = Math.hypot(SHORE[2][0] - SHORE[0][0], SHORE[2][1] - SHORE[0][1]);
   const ROAD = [[0, 0], at(-100, 150), at(-250, 240)];
+  const wall = w => (151 + .0022 * k * w * w + 6 * Math.sin(w * .06) + 4 * Math.sin(w * .15 + 1)) * k;
+  const deep = (x, y) => (y - x) * R - wall((x + y) * R / k);
+  const gloom = (x, y) => deep(x, y) < 0 ? 0 : Math.max(0, Math.min(1, (26 - x - HALF) / 22));
+  const way = u => curve(ROAD, u), LINE = [...Array(60)].map((_, i) => way(i / 59)), off = (x, y) => Math.min(...LINE.map(([p, q]) => Math.hypot(p - x, q - y)));
+  const mouth = (() => { let u = .2; while (deep(...way(u)) < 0) u += .002; return u; })();
+  const DARK = (() => {
+    const a = [];
+    const put = (x, y, gap) => { const e = deep(x, y), o = off(x, y); if (e < 4 || x < 10 - HALF || y > HALF - 10 || o < 33 || a.some(([p, q]) => Math.hypot(p - x, q - y) < gap)) return; const i = a.length; a.push([x, y, ((e < 20 ? .84 : 1) + i * .618034 % 1 * .3) * (.88 + .22 * Math.min(1, (o - 33) / 40)), i % 3]); };
+    for (const side of [-1, 1]) for (let u = .2; u < 1; u += .01) { const [x, y] = way(u), [p, q] = way(u + .01), l = Math.hypot(p - x, q - y); put(x - (q - y) / l * 35 * side, y + (p - x) / l * 35 * side, 23); }
+    for (let w = -200 * k; w < 200 * k; w += 5) { const d = wall(w / k) + 8 + 5 * Math.sin(w * .3); put((w - d) * R, (w + d) * R, 24); }
+    for (let i = 0; i < 900; i++) put(-HALF * (i * .754878 % 1) * 1.02, HALF * (i * .569840 % 1) * 1.02, 29);
+    for (const side of [-1, 1]) for (let i = 0, u = .43 + (side > 0) * .012; u < .985; i++) { const [x, y] = way(u), [p, q] = way(u + .01), l = Math.hypot(p - x, q - y), o = 17 + (i * .618034 + (side > 0) * .4) % 1 * 7; if (deep(x, y) > 6) a.push([x - (q - y) / l * o * side, y + (p - x) / l * o * side, .42 + (i * .754878 % 1) * .2, (i + (side > 0)) % 3]); u += .03 + (i * .569840 % 1) * .016; }
+    return a.filter(([x, y]) => Math.max(-x, y) < HALF - 5);
+  })();
   const shore = (s, inland = 0) => { const [x, y] = curve(SHORE, .5 + s / LEN); return [x - inland * R, y - inland * R]; };
   const corner = (x, y) => Math.abs(x) > HALF || Math.abs(y) > HALF ? null : x > 0 ? y > 0 ? 'sea' : 'forest' : y > 0 ? null : 'mine';
   CI.map = {
@@ -311,7 +325,7 @@ CI.params = {
     isSea: (x, y) => x <= HALF && y <= HALF && inside(poly, x, y),
     shore,
     fishing: (berth, anchor, reach) => { const [x, y] = shore(berth, -9), q = Math.min(1, reach < .5 ? reach * .9 : 1); return [x + (anchor[0] - x) * q, y + (anchor[1] - y) * q]; },
-    timid: [...Array(41)].map((_, i) => { const s = (i / 20 - 1) * 100; return shore(s, -(47 - .0045 * s * s)); }),
+    timid: [...Array(41)].map((_, i) => { const s = (i / 20 - 1) * 100; return shore(s * k, -(47 - .0045 * s * s) * k); }),
     offshore: at(204, 204),
     berths: [0, -44, 44, -57, 57, -70],
     anchors: [[at(228, 226), at(220, 233)], [at(236, 178), at(230, 190)], [at(178, 236), at(190, 230)], [at(238, 150), at(232, 160)], [at(150, 238), at(160, 232)], [at(206, 204), at(200, 212)]],
@@ -321,7 +335,7 @@ CI.params = {
     perch: 8,
     stalls: STALLS, temple: TEMPLE,
     plaza: PLAZA,
-    carving: { c: at(-48, 26), big: .95, old: [[-74, 26], [-76, 0], [-76, 52], [-58, -14], [-92, 14], [-22, 54]].map(p => at(...p)), small: .55 },
+    carving: { c: [-48, 26], big: .95, old: [[-74, 26], [-76, 0], [-76, 52], [-58, -14], [-92, 14], [-22, 54]], small: .55 },
     store: v => V[v].near(STORE),
     dock: v => V[v].near(DOCK),
     pile: v => V[v].near(PILE),
@@ -335,12 +349,15 @@ CI.params = {
     cartLane: (v, b) => V[v].near([-64, b]),
     cartMarket: (v, i) => V[v].near([36 + Math.min(i, 1) * 27 - Math.hypot(...V[v].c), i > 1 ? 18 : 5]),
     benches: { forest: [[-15, 6], [2, -10], [11, 12], [-3, 17], [-8, -4], [17, -2]], mine: [[7, 13], [14, -5], [-3, 17], [17, 8], [4, 5], [19, -13]] },
-    road: [1, .9, .8, .7, .6, .5, .4, .3, .22].map(t => curve(ROAD, t)),
+    road: [...Array(9)].map((_, i) => way(1 - .83 * i / 8)),
+    wood: { trees: DARK, deep, gloom, mouth: way(mouth), heart: [(-14 - 222) * k * R, (-14 + 222) * k * R], way, off, lane: LINE.filter(p => deep(...p) > -30), from: mouth,
+      edge: (inland = 0) => [...Array(81)].map((_, i) => { const w = (i / 40 - 1) * 205 * k, d = wall(w / k) + inland; return [(w - d) * R, (w + d) * R].map(v => Math.max(-HALF, Math.min(HALF, v))); }),
+      dens: [...[-80, -46, -17, 34, 66].map(w => [w * k, wall(w) + 20]), ...[[-58, 214], [58, 214], [-28, 256], [28, 256], [0, 284]].map(p => p.map(v => v * k))].map(([w, d]) => [(w - d) * R, (w + d) * R]) },
     round: { sea: [[-26, 34], [5, 29], [28, 28]], forest: [[-26, 34], [5, 29], [25, 16], [29, -9], [34, -34]], mine: [[-40, 26], [-40, -16], [-36, -36]] },
     rush: { forest: [at(112, -8), at(182, 76)], mine: [[-36, -14], [-28, 27], [5, 29], [28, 28], V.sea.near([0, -15])] },
     mountains: [[-226, -146, 46, 58], [-152, -226, 46, 62], [-227, -227, 44, 84], [-234, -188, 30, 48], [-192, -235, 28, 50], [-112, -235, 28, 27], [-236, -106, 26, 24]].map(([x, y, b, h]) => [...at(x, y), b, h]),
     trees: [[171, -229, 3], [203, -237, 3], [233, -227, 3], [238, -194, 3], [231, -162, 3], [142, -236, 3], [238, -148, 2], [204, -152, 1], [158, -202, 1], [188, -230, 1], [220, -238, 1], [240, -212, 1], [120, -230, 1], [234, -122, 1]].map(([x, y, n]) => [...at(x, y), n]),
-    leafy: [[-156, 219, .8], [-208, 150, .85], [-225, 78, .8], [-86, 228, .75], [-133, 103, .7]].map(([x, y, s]) => [...at(x, y), s]),
+    leafy: [[-52, 224, .75], [-228, 28, .8], [-112, 62, .7]].map(([x, y, s]) => [...at(x, y), s]),
   };
 })();
 </script>
@@ -465,7 +482,7 @@ CI.params = {
     emit('omen-began', id, { omen: kind, trust: w.omen.trust, ...(kind === 'star' && { guess: w.omen.on.guess }) }); moveBoats(w, emit);
     return { world: w, events };
   }
-  const vowed = w => w.omen.on?.kind === 'rainbow' ? Math.max(0, Math.min(P.omenDays.rainbow, Math.floor(P.omenDays.rainbow - (w.omen.on.until - w.time) / P.daySeconds + 1e-9))) : 0;
+  const passed = w => { const o = w.omen.on, n = o && P.omenDays[o.kind]; return o ? Math.max(0, Math.min(n, Math.floor(n - (o.until - w.time) / P.daySeconds + 1e-9))) : 0; }, vowed = w => w.omen.on?.kind === 'rainbow' ? passed(w) : 0;
   function settleOmen(w, how, emit, by) {
     const { id, kind, guess } = w.omen.on, was = w.omen.trust, f = w.faith, days = vowed(w), moved = kind === 'rainbow' && how === 'kept' && f.fear >= P.awe; w.omen.on = null;
     w.omen.trust = how === 'broken' ? 0 : how === 'failed' ? Math.max(0, was - 1) : Math.max(was, Math.min(kind === 'star' ? P.starTrust : 2, was + 1));
@@ -796,7 +813,7 @@ CI.params = {
   }
   const stepDay = world => stepTime(world, (world.day + 1) * DAY - world.time);
 
-  CI.engine = { foretell, OMENS, believes, dread, heeds, guess, vowed, prepared, kept, chill, createWorld, target, canPlace, KINDS, DROPS, over, gloom, laid, use, adopt, faceOf, applyMiracle, stepTime, stepDay, turnEra, carve, touched, doom, elder, elders, eraDay, leaver, jobs, beds, VID, GOODS, OWN };
+  CI.engine = { foretell, OMENS, believes, dread, heeds, guess, passed, vowed, prepared, kept, chill, createWorld, target, canPlace, KINDS, DROPS, over, gloom, laid, use, adopt, faceOf, applyMiracle, stepTime, stepDay, turnEra, carve, touched, doom, elder, elders, eraDay, leaver, jobs, beds, VID, GOODS, OWN };
 })();
 </script>
 <script>
@@ -815,13 +832,18 @@ CI.params = {
   const BED = new Set(['隔壁打呼，我還以為是浪。', '木屋半夜嘎一聲，大家都假裝睡著了。', '肚子比我先醒。', '新屋子還有木頭味。', '包袱先不拆。萬一呢。', '他走了以後，屋子變大了。', '隔壁的火好亮。我們多久沒升了？', '這場雪，是在氣我們嗎？', '海在吼。船繩綁了沒？', '桅杆斷的那一聲，我還聽得到。',
     '那場風浪以後，我聽到風就數船。', '那場雪以後，我睡覺都穿著鞋。', '上面真的有人嗎？', '小聲點，祂會聽見。', '祂今天也在看吧。真好。', '剛才大家都抬頭。沒有人說話。']);
   const STARS = new Set(['上面真的有人嗎？', '有一顆一直沒動。它是不是也在看我。', '你也睡不著？', '嗯。那顆還在。', '水裡也有一片。腳不敢伸進去。', '草濕濕的。不想起來。', '坐高一點，好像就近一點。', '老家看到的，也是這幾顆。']);
-  const SUNLIT = new Set(['今天的太陽，好像只照我們。', '今天什麼都長得特別快。', '隔壁好亮。我們這邊普通。', '今天不做事，說不定也會有。', '烤魚要翻三次，第四次就焦了。', '鴨子看我，我看鴨子。', '草帽好用，打瞌睡沒人發現。', '隔壁在煮東西。不去，他們會叫我洗碗。', '新來的那個，還在認路。', '柴越架越高了，我假裝沒在等。', '倉庫滿到得側身走。', '中午怎麼要點燈。', '他們在收東西。我看天氣好好的。', '又是那塊黑木盤。今天做什麼好？', '船白收了三天。海平得像盤子。']);
+  const SUNLIT = new Set(['今天的太陽，好像只照我們。', '今天什麼都長得特別快。', '隔壁好亮。我們這邊普通。', '今天不做事，說不定也會有。', '烤魚要翻三次，第四次就焦了。', '鴨子看我，我看鴨子。', '草帽好用，打瞌睡沒人發現。', '隔壁在煮東西。不去，他們會叫我洗碗。', '新來的那個，還在認路。', '柴越架越高了，我假裝沒在等。', '倉庫滿到得側身走。', '中午怎麼要點燈。', '他們在收東西。我看天氣好好的。', '又是那塊黑木盤。今天做什麼好？', '船白收了三天。海平得像盤子。', '昨晚那一聲，是從林子裡來的。']);
   const fits = (say, c) => c.stars ? STARS.has(say) && !(c.stars.pair && say === '上面真的有人嗎？') : c.place === 'bed' ? c.hour === 'deep' && BED.has(say) : !(c.hour === 'deep' && SUNLIT.has(say));
 
   const said = (c, kind) => c.w.omen.on?.kind === kind && c.mind.omen, warned = c => said(c, 'eclipse'), came = (c, end, kind = 'eclipse') => { const o = c.mind.omen; return local(c) && !c.w.omen.on && o?.end === end && (o.kind ?? 'eclipse') === kind && since(c, o.over) <= 12 && c.days >= since(c, o.day); };
   const guessed = c => said(c, 'star') && c.w.omen.on.guess[c.id], there = c => c.days >= since(c, c.mind.omen.day), hard = c => hungry(c) || cold(c) || c.id === 'sea' && stormy(c), bane = o => /^(storm|winter)/.test(o.by ?? '');
 
   const heard = (c, type) => local(c) && c.w.era.legend === type && !c.w.era.proof && since(c, c.w.era.began) <= P.taleDays * 2, seen = (c, how, type) => local(c) && c.w.era.proof?.how === how && (!type || c.w.era.legend === type) && since(c, c.w.era.proof.day) <= P.taleDays, relic = c => c.w.carvings.at(-1);
+
+  const roar = c => { const d = c.mind.tiger?.day; return d === undefined || c.days < since(c, d) ? null : since(c, d); };
+  const lore = c => { const n = roar(c); return n !== null && c.mind.lap > c.mind.tiger.lap && n <= P.taleDays && home(c); }, walked = c => c.stage !== 'own' && !c.v.people.find(p => p.id === c.me)?.of && home(c);
+  const lastNight = c => c.mind.lap === c.mind.tiger.lap + 1 && c.hour !== 'deep';
+  const lost = c => { const d = c.mind.gone[c.id]; return d !== undefined && c.days >= since(c, d) && since(c, d) >= 1 && since(c, d) <= 6 ? d : null; };
 
   const LINES = [
     [2, '魚又貴了。', c => c.id !== 'sea' && local(c) && c.w.price.fish >= 1.25 && since(c, c.mind.up ?? -9) <= 1 && c.v.today.bought.fish + c.v.today.short.fish > .05],
@@ -933,6 +955,17 @@ CI.params = {
     [3, '不是說祂很可怕嗎？', c => seen(c, 'broken', 'fear'), 'carving'],
     [3, '木刻對了一半。另一半呢？', c => seen(c, 'bad') || seen(c, 'good'), 'carving'],
     [3, '原來上面真的有人。', c => seen(c, 'first'), 'up'],
+    [3, '昨晚那一聲，是從林子裡來的。', c => lore(c) && local(c) && lastNight(c), 'wood'],
+    [3, '我說是風。大家都點頭，沒有人信。', c => lore(c) && local(c) && c.mind.lap <= c.mind.tiger.lap + 2, 'wood'],
+    [2, '牠只吃走夜路的。所以我不走夜路。', c => lore(c) && local(c), 'wood'],
+    [2, '牠吃素。真的。我聽人家說的。', c => lore(c) && local(c), 'wood'],
+    [2, '眼睛是綠的。我看得很清楚。', c => lore(c) && local(c), 'wood'],
+    [2, '眼睛是紅的。他那晚根本沒開窗。', c => lore(c) && local(c), 'wood'],
+    [2, '老人說牠吃過人。問是誰，又說忘了。', c => lore(c) && local(c), 'wood'],
+    [2, '我穿過林子來的。一路上只有樹。', c => lore(c) && walked(c), 'wood'],
+    [2, '走林子的時候，後面有腳步聲。我沒回頭。', c => lore(c) && walked(c), 'wood'],
+    [3, '他進了林子，牠就叫了。應該是剛好。', c => lore(c) && local(c) && lost(c) !== null && c.mind.tiger.day >= lost(c), 'wood'],
+    [3, '他進了林子。我們聽了一晚，沒有聲音。', c => lore(c) && local(c) && lost(c) !== null && c.mind.tiger.day < lost(c), 'wood'],
     [1, '烤魚要翻三次，第四次就焦了。', c => easy(c) && c.id === 'sea' && c.v.stock.fish >= c.v.people.length],
     [1, '隔壁打呼，我還以為是浪。', c => easy(c) && c.id === 'sea' && c.place === 'bed' && c.stage === 'own' && c.asleep > 1],
     [1, '鴨子看我，我看鴨子。', c => easy(c) && c.id === 'sea' && c.place === 'field' && c.wild.ducks > 0],
@@ -956,7 +989,7 @@ CI.params = {
     [2, '草濕濕的。不想起來。', c => !!c.stars && !c.stars.pair && c.id === 'forest'],
     [2, '坐高一點，好像就近一點。', c => !!c.stars && !c.stars.pair && c.id === 'mine'],
     [2, '老家看到的，也是這幾顆。', c => !!c.stars && !c.stars.pair && c.stage !== 'own'],
-  ].map(([level, say, when, see, hold]) => ({ level, say, hold, when: c => fits(say, c) && when(c), see, deed: !!see, reply: say === '你也睡不著？' ? 6.5 : undefined }));
+  ].map(([level, say, when, see, hold]) => ({ level, say, hold, when: c => fits(say, c) && when(c), see, deed: !!see && see !== 'wood', lore: see === 'wood', reply: say === '你也睡不著？' ? 6.5 : undefined }));
 
   const PARTING = {
     bye: {
@@ -987,7 +1020,7 @@ CI.params = {
     way: ['慢慢走，不趕。', '這條路，走了一輩子。'],
     end: ['我是最後一個了。'], here: ['你回來了。'],
     tool: ['他的工具，握的地方磨得好亮。', '他的工具，比看起來重。'], start: ['今天開始，換我來。', '他走過的路，我會走。'],
-    roof: ['有料了。先修這間。', '這間換我敲。'], boat: ['換塊板子，船才敢開。'], awake: ['睡不著。出去坐坐。'], meteor: ['一直沒動的那顆，動了。'], twins: ['後面還跟著兩顆小的。怕走丟吧。'],
+    roof: ['有料了。先修這間。', '這間換我敲。'], boat: ['換塊板子，船才敢開。'], awake: ['睡不著。出去坐坐。'], meteor: ['一直沒動的那顆，動了。'], twins: ['後面還跟著兩顆小的。怕走丟吧。'], roar: ['噓。你聽。', '那是什麼聲音？'], bolt: ['把門關好。', '回去睡。不要看。'],
   };
   Object.assign(CUES, { held: ['跟木刻上一樣。'], broken: ['跟木刻上不一樣。'], bad: ['先來的是壞的那一半。'], good: ['先來的是好的那一半。'], first: ['上面有人。真的有人。'] });
   const TEN = '一兩三四五六七八九十', many = n => n > 10 ? '十幾' : TEN[n - 1], THING = { 'drop-fish': '魚', 'drop-wood': '木頭', 'drop-ore': '石頭' };
@@ -1034,7 +1067,7 @@ CI.params = {
   const gap = () => { const r = Math.random(); return r < .2 ? span(3.5, 6) : r < .85 ? span(12, 24) : span(26, 40); };
   const RISE = 1.6, stay = say => 3 + say.length * .18 + RISE;
 
-  const createMind = old => ({ t: 0, said: {}, left: {}, mercy: {}, snow: {}, past: {}, began: {}, grief: {}, wait: {}, byes: [], told: {}, passing: {}, hit: null, omen: null, lap: 0, night: null, ...old });
+  const createMind = old => ({ t: 0, said: {}, left: {}, mercy: {}, snow: {}, past: {}, began: {}, grief: {}, wait: {}, gone: {}, byes: [], told: {}, passing: {}, hit: null, omen: null, lap: 0, night: null, ...old });
   function remember(mind, events, before, w) {
     for (const e of events) {
       const day = Math.floor(e.time / P.daySeconds + 1e-9), v = e.village;
@@ -1042,6 +1075,7 @@ CI.params = {
         const b = before?.villages[v], i = b ? b.people.findIndex(p => p.id === e.person) : -1;
         if (i >= 0 && i < E.beds(b) && b.people[i].daysHere + w.day - before.day >= P.guestDays) mind.left[v] = day; else delete mind.left[v];
       }
+      if (/^person-(left|fled)$/.test(e.type)) mind.gone[v] = day;
       if (/^person-(left|moved)$/.test(e.type) && e.cause) { mind.grief[v] = day; if (/^winter/.test(e.cause)) mind.snow[v] = day; }
       if (/^(storm|winter)-ended$/.test(e.type) && e.early) mind.mercy[v] = day;
       if (/^(storm|winter)-(began|extended)$/.test(e.type)) mind.hit = { v, day, t: mind.t };
@@ -1062,7 +1096,8 @@ CI.params = {
     const all = new Map();
     for (const c of people) for (const l of truths(c)) if (!(l.say in mind.said)) all.set(l, [...all.get(l) ?? [], c]);
     const must = [...all.keys()].filter(l => l.level === 4);
-    const top = a => { const big = a.filter(l => l.level === 3); return big.length ? big : a; }, deeds = [...all.keys()].filter(l => l.deed), rest = [...all.keys()].filter(l => !l.deed);
+    const top = a => { const big = a.filter(l => l.level === 3); return big.length ? big : a; }, deeds = [...all.keys()].filter(l => l.deed), lore = [...all.keys()].filter(l => l.lore), plain = [...all.keys()].filter(l => !l.deed && !l.lore);
+    const rest = lore.length && (!plain.length && !deeds.length || plain.length && Math.random() < (lore.some(l => l.level === 3) ? .5 : .2)) ? lore : plain;
     const now = mind.hot !== undefined && mind.t - mind.hot < PACE.fresh, l = must.length ? any(must) : any(deeds.length && (now || !rest.length || Math.random() < PACE.share) ? now ? top(deeds) : deeds : rest.length ? top(rest) : []);
     if (!l) return null;
     const who = all.get(l), other = who.filter(c => c.me !== mind.who), c = any(other.length ? other : who);
@@ -1098,6 +1133,7 @@ CI.params = {
   const V = CI.view, HALF = CI.map.HALF, MIN = 100 / HALF, OPEN = 1.6, MAX = 4.2, EDGE = HALF - 14;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   Object.assign(V, { z: OPEN, f: [0, 0], MIN, OPEN });
+  V.far = (most = .8 / MIN) => Math.max(1, Math.min(most, .8 / V.z));
 
   V.pick = (X, Y) => { const p = V.project(...V.f); return V.unproject((X - V.CX) / V.z + p[0], (Y - V.CY) / V.z + p[1]); };
   V.toScreen = (x, y, z = 0) => { const p = V.project(...V.f), q = V.project(x, y, z); return [V.CX + V.z * (q[0] - p[0]), V.CY + V.z * (q[1] - p[1])]; };
@@ -1351,6 +1387,33 @@ CI.params = {
     }
   }
 
+  const FIR = ['#2f5147', '#1d3831', '#101d1a'];
+  class Fir extends Piece {
+    constructor(layer, x, y, s, kind) {
+      super(layer, x, y);
+      this.s = s; this.sway = 0;
+      const stand = [[[1, -3, 1.08], [-13, 1, .84], [12, 2, .92]], [[-4, -3, .96], [10, -1, 1.1], [-16, 3, .78]], [[6, -3, 1.02], [-9, 0, 1.12], [17, 3, .8]]][kind];
+      const cone = stand.flatMap(([a, b, q]) => [[-9, 10.4, 19], [-20, 9, 18], [-31, 7.4, 17], [-41, 5.8, 15], [-50, 4, 14]].map(([y, r, h]) => [a, b + y * q, r * q, h * q]));
+      el('path', { d: 'M-27 1.6Q-25 -15 -12 -18Q0 -21 13 -18Q26 -15 28 1.6Q14 5.6 0 5.4Q-14 5.6 -27 1.6Z', fill: FIR[2] }, this.el);
+      el('path', { d: stand.map(([a, b, q]) => `M${f1(a - 1.8 * q)} ${b + 1.6}v${f1(-12 * q)}h${f1(3.6 * q)}v${f1(12 * q)}Z`).join(''), fill: '#4a372b' }, this.el);
+      const tip = ([a, y, r, h], g) => g ? `M${f1(a)} ${f1(y + 1.9)}Q${f1(a + g * r * .6)} ${f1(y + 1.6)} ${f1(a + g * r)} ${f1(y)}L${f1(a)} ${f1(y - h)}Z` : `M${f1(a - r)} ${f1(y)}Q${f1(a)} ${f1(y + 3.8)} ${f1(a + r)} ${f1(y)}L${f1(a)} ${f1(y - h)}Z`;
+      el('path', { d: cone.map(c => tip(c)).join(''), fill: paint(FIR[0], 1, .06) }, this.el);
+      this.halves = [1, -1].map(g => cone.map(c => tip(c, g)).join(''));
+      this.shade = el('path', { fill: paint(FIR[1], 1, .04) }, this.el);
+    }
+    under(X) {
+      let most = 9; const d = V.depth(this.x, this.y), near = 30 * this.s + 4;
+      for (const [x, y] of CI.map.wood.lane) { const g = d - V.depth(x, y); if (g > 0 && Math.abs(V.project(x, y)[0] - X) < near) most = Math.min(most, (.5 * V.K * (g - 5)) / 72); }
+      return most > .26 ? most : Math.max(.001, .26 - (.26 - most) * 3);
+    }
+    turn() {
+      const [X, Y] = V.project(this.x, this.y), s = Math.min(this.s, this.under(X)), u = L[0] * V.C - L[1] * V.N;
+      this.d = V.depth(this.x, this.y);
+      set(this.el, 'transform', `translate(${f1(X)} ${f1(Y)}) scale(${s.toFixed(3)})${this.sway ? ` skewX(${this.sway.toFixed(1)})` : ''}`);
+      if (this.dim !== +(u > 0)) this.shade.setAttribute('d', this.halves[this.dim = +(u > 0)]);
+    }
+  }
+
   class Prop extends Piece {
     constructor(layer, x, y, art) { super(layer, x, y); this.size = 1; this.parts = art.map(a => el('path', { fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', ...a }, this.el)); }
     place() {
@@ -1592,7 +1655,7 @@ CI.params = {
     constructor(layer) { this.el = el('g', {}, layer); this.halo = el('ellipse', { rx: 40, ry: 23, fill: 'url(#starlight)' }, this.el); this.bits = [...Array(18)].map((_, i) => ({ e: el('path', { d: SPARK, fill: i % 5 ? '#e6f0ff' : '#ffe9b8' }, this.el), ph: i * 2.4, size: [1.5, .8, 1.1, .7, 1][i % 5] })); this.k = -1; this.fade(0); }
     set(at, spots, z = 0) { this.at = [...at, z]; this.spots = spots; this.bits.forEach((b, i) => show(b.e, i < spots.length)); this.turn(); }
     turn() {
-      if (!this.at) return; const s = V.tier === 'far' ? 1.7 : 1, [X, Y] = V.project(...this.at); set(this.halo, 'transform', `translate(${f1(X)} ${f1(Y - 5)}) scale(${s})`);
+      if (!this.at) return; const s = V.tier === 'far' ? Math.max(1.7, .85 * V.far()) : 1, [X, Y] = V.project(...this.at); set(this.halo, 'transform', `translate(${f1(X)} ${f1(Y - 5)}) scale(${s})`);
       this.spots.forEach((p, i) => { const b = this.bits[i], [x, y] = V.project(...p); set(b.e, 'transform', `translate(${f1(x)} ${f1(y)}) scale(${f1(b.size * s * (i ? 1 : 1.5))})`); });
     }
     fade(k) { if (k === this.k) return; this.k = k; show(this.el, k > 0); set(this.el, 'opacity', k.toFixed(2)); }
@@ -1923,12 +1986,12 @@ CI.params = {
     return art + line([[0, 10, 0], [0, 10, 20], [0, -10, 20]], band) + line([[10, 0, 0], [10, 0, 20], [-10, 0, 20]], band) + P([[0, 0, 20], [-6, 1, 25], [-5.4, 5, 22.4]], gold, 1) + P([[0, 0, 20], [1, -6, 25], [5, -5.4, 22.4]], '#f0c65a', 1);
   };
 
-  CI.pieces = { el, f1, C, paint, lit, L, SH, set, show, box, windows, planks, door, house, slab, Heaps, Post, Cart, PULL, Piece, Solid, Mountain, Tree, Bush, Critter, Prop, Fire, Bonfire, firelight, starlight, Stars, Tale, TALE, Plaque, barn, ART, Doll, Boat, Wave, blockArt };
+  CI.pieces = { el, f1, C, paint, lit, L, SH, set, show, box, windows, planks, door, house, slab, Heaps, Post, Cart, PULL, Piece, Solid, Mountain, Tree, Fir, Bush, Critter, Prop, Fire, Bonfire, firelight, starlight, Stars, Tale, TALE, Plaque, barn, ART, Doll, Boat, Wave, blockArt };
 })();
 </script>
 <script>
 (() => {
-  const V = CI.view, M = CI.map, { el, f1, C, paint, lit, SH, box, planks, house, slab, barn, Heaps, Post, Cart, PULL, set, Solid, Mountain, Tree, Bush, Critter, Prop, Fire, Bonfire, firelight, starlight, Stars, Tale, Plaque, ART, Doll, Boat, Wave, Piece, blockArt } = CI.pieces;
+  const V = CI.view, M = CI.map, { el, f1, C, paint, lit, SH, box, planks, house, slab, barn, Heaps, Post, Cart, PULL, set, Solid, Mountain, Tree, Fir, Bush, Critter, Prop, Fire, Bonfire, firelight, starlight, Stars, Tale, Plaque, ART, Doll, Boat, Wave, Piece, blockArt } = CI.pieces;
   const { HALF, k } = M, SIDE = HALF * 2, Z = 58;
   const VID = ['sea', 'forest', 'mine'];
 
@@ -1943,10 +2006,11 @@ CI.params = {
     for (const [g, o] of [[14, .1], [8, .13], [3, .2]]) el('rect', { x: -HALF + 12 - g, y: -HALF - 10 - g, width: SIDE + g * 2, height: SIDE + g * 2, rx: g + 2, opacity: o }, S.baseShadow);
 
     const H = HALF, CN = [[H, H], [H, -H], [-H, -H], [-H, H]];
-    const GRASS = '#a9c37b', WOODS = '#8fb06d', ROCK = '#b9b4a6', SEA = '#6fa9bb', SAND = '#e6d3a2';
+    const DARK = '#2b3a31', GRASS = '#a9c37b', WOODS = '#8fb06d', ROCK = '#b9b4a6', SEA = '#6fa9bb', SAND = '#e6d3a2';
     const [sa, sb] = [H - M.SHORE[0][1], H - M.SAND[0][1]];
+    const [da, db] = [M.wood.edge()[0][1], M.wood.edge().at(-1)[0]];
     const edge = [[[0, sa, SEA], [sa, sb, SAND], [sb, H - M.FOREST, GRASS], [H - M.FOREST, SIDE, WOODS]], [[0, H + M.FOREST, WOODS], [H + M.FOREST, H - M.ROCK, GRASS], [H - M.ROCK, SIDE, ROCK]],
-      [[0, H + M.ROCK, ROCK], [H + M.ROCK, SIDE, GRASS]], [[0, SIDE - sb, GRASS], [SIDE - sb, SIDE - sa, SAND], [SIDE - sa, SIDE, SEA]]];
+      [[0, H + M.ROCK, ROCK], [H + M.ROCK, H + da, GRASS], [H + da, SIDE, DARK]], [[0, H + db, DARK], [H + db, SIDE - sb, GRASS], [SIDE - sb, SIDE - sa, SAND], [SIDE - sa, SIDE, SEA]]];
     S.grain = [];
     S.sides = CN.map((A, i) => {
       const B = CN[(i + 1) % 4], n = [(A[0] + B[0]) / SIDE, (A[1] + B[1]) / SIDE, 0], m = lit(n), g = el('g', {}, S.cutaway);
@@ -1968,15 +2032,19 @@ CI.params = {
     G(`M${H} ${-H}V${M.FOREST}Q${q(202, -114)} ${q(176, -130)}T${q(144, -178)}Q${q(122, -212)} ${-M.FOREST} ${-H}Z`, { fill: paint('#97b873', 1, .06) });
     G(`M${-H} ${-H}V${M.ROCK}Q${q(-196, -104)} ${q(-170, -124)}T${q(-138, -178)}Q${q(-110, -204)} ${M.ROCK} ${-H}Z`, { fill: paint('#c2bdae', 1, .06) });
     let tufts = '';
-    for (let i = 0; i < 220; i++) {
+    for (let i = 0; i < 220 * k * k; i++) {
       const x = ((i * .618034) % 1 - .5) * SIDE * .96, y = ((i * .754878) % 1 - .5) * SIDE * .96;
-      if (x + y < 270 * k) tufts += `M${f1(x)} ${f1(y)}l1.6 1.6m.6 -2.4l1.8 1.8`;
+      if (x + y < 270 * k && M.wood.deep(x, y) < -4) tufts += `M${f1(x)} ${f1(y)}l1.6 1.6m.6 -2.4l1.8 1.8`;
     }
     G(tufts, { class: 'mid', stroke: paint('#93b065', 1, .06), 'stroke-width': .9, 'stroke-linecap': 'round' });
     G(`${curve(M.SAND)}H${H}Z`, { fill: '#ecdcae' });
     S.wet = G(curve(M.SURF), { stroke: '#d3bd8b', 'stroke-width': 7 });
     const PATH = '#e3d0a0', eachV = f => VID.map(v => f(M.villages[v], M.works[v], v)).join('');
     G(eachV(v => `M0 0L${v.c}`) + `M${M.ROAD[0]}Q${M.ROAD[1]} ${M.ROAD[2]}`, { stroke: PATH, 'stroke-width': 8.5 });
+    { const [x, y] = M.wood.mouth, n = 130 * Math.SQRT1_2, e = el('linearGradient', { id: 'floor', gradientUnits: 'userSpaceOnUse', x1: x + 8, y1: y - 8, x2: x - n, y2: y + n }, S.ground); for (const [q, c] of [[0, '#8aa566'], [.16, '#5d7650'], [.36, '#35493b'], [.66, '#212e26'], [1, '#18221c']]) el('stop', { offset: q, 'stop-color': c }, e);
+      G(`M${M.wood.edge().map(p => p.map(f1)).join('L')}L${-H} ${H}Z`, { fill: 'url(#floor)' }); }
+    { const [a, b] = [M.wood.way(1), M.wood.way(M.wood.from - .04)], e = el('linearGradient', { id: 'lane', gradientUnits: 'userSpaceOnUse', x1: a[0], y1: a[1], x2: b[0], y2: b[1] }, S.ground); for (const [q, c] of [[0, '#9c916f'], [.4, '#ab9f79'], [1, PATH]]) el('stop', { offset: q, 'stop-color': c }, e);
+      G(`M${M.ROAD[0]}Q${M.ROAD[1]} ${M.ROAD[2]}`, { stroke: 'url(#lane)', 'stroke-width': 8.5 }); }
     for (const v of VID) el('circle', { cx: M.villages[v].c[0], cy: M.villages[v].c[1], r: M.plaza, fill: PATH }, S.ground);
     G(eachV((v, w, id) => `M${v.gate}L${v.ground.c}M${v.c}L${id === 'sea' ? M.shore(0, 4) : w.c}`), { stroke: PATH, 'stroke-width': 4.5 });
     for (const v of VID) { const [cx, cy] = M.villages[v].c; el('circle', { cx, cy, r: 6.4, fill: '#8d7f6c' }, S.ground); el('circle', { cx, cy, r: 7.4, fill: 'none', stroke: '#b9b2a4', 'stroke-width': 2.8, 'stroke-dasharray': '3.4 1.25' }, S.ground); }
@@ -2094,6 +2162,7 @@ CI.params = {
     const guard = v => M.works[v].c;
     for (const [x, y, b, h] of M.mountains) { put(new Mountain(S.pieces, x, y, b, h)).guard = guard('mine'); round(x + 3, y - 3, b * .4, h * .35); }
     M.trees.forEach(([x, y, n], i) => { const s = .92 + (i % 3) * .1; put(new Tree(S.pieces, x, y, s, n)).guard = guard('forest'); round(x, y, n > 1 ? 11 : 5, 13 * s); });
+    S.woods = M.wood.trees.map(([x, y, s, kind]) => { if (M.wood.deep(x, y) < 24) round(x, y, 9, 24 * s); return put(new Fir(S.pieces, x, y, s, kind)); });
     for (const [x, y, s] of M.leafy) { put(new Tree(S.pieces, x, y, s, 'leaf')); round(x, y, 5.5, 10 * s); }
     const prop = (c, x, y, art) => { round(c[0] + x, c[1] + y, 3.5, 3); return put(new Prop(S.pieces, c[0] + x, c[1] + y, art)); };
     S.bushes = M.bushes.map(([x, y], i) => { round(x, y, 5.5, 3); return put(new Bush(S.pieces, x, y, i)); });
@@ -2230,8 +2299,8 @@ CI.params = {
     }
     S.clouds = el('g', {}, S.weather);
     S.cloud = [[62, 62, 160, 16], [44, 74, 155, 13], [76, 46, 155, 14], [80, 78, 156, 12], [54, 54, 163, 11], [70, 66, 170, 12], [32, 88, 152, 9], [92, 32, 152, 9]].map(([cx, cy, z, cr], i) => {
-      const [x, y] = M.at(194 + (cx - 62) * 1.45, 194 + (cy - 62) * 1.45), r = cr * 1.35;
-      const p = new Piece(S.clouds, x, y); p.z = z + 34; p.r = r;
+      const [x, y] = M.at(194 + (cx - 62) * 1.45, 194 + (cy - 62) * 1.45), r = cr * 1.35 * k;
+      const p = new Piece(S.clouds, x, y); p.z = (z + 34) * k; p.r = r;
       p.in = el('g', { transform: 'scale(0)' }, p.el);
       el('circle', { r, fill: ['#56616f', '#4b5563', '#626d7b'][i % 3] }, p.in);
       p.hl = el('circle', { r: r * .5, fill: '#8d98a5', opacity: .55 }, p.in);
@@ -2421,7 +2490,7 @@ CI.params = {
     }
     function trek(c, h, f, out) {
       c.goal = c.way[0]; const end = M.woods[0];
-      const there = move(c, h, out ? TUNE.pace.deer[1] : 7); c.fade = clamp(far(c, end) / 9);
+      const there = move(c, h, (out ? TUNE.pace.deer[1] : 7) * M.k); c.fade = clamp(far(c, end) / 9);
       if (!there) return;
       c.way.shift(); if (c.way.length) return;
       if (out) drop(f, c); else idle(c, rnd(1, 3));
@@ -2537,7 +2606,84 @@ CI.params = {
 </script>
 <script>
 (() => {
-  const V = CI.view, M = CI.map, { el, f1, C, set, show } = CI.pieces, HALF = M.HALF;
+  const V = CI.view, M = CI.map, { el, f1, set, show } = CI.pieces, VID = ['sea', 'forest', 'mine'], [HX, HY] = M.wood.heart;
+  const TUNE = {
+    every: [6, 9], first: [2, 4],
+    at: .755,
+    speed: 150,
+    shake: 4.8, sway: 13,
+    stare: 9.6,
+    eyes: [5.4, 8.6], blink: 7.1,
+    lit: 27, end: 30,
+  };
+  const clamp = v => Math.max(0, Math.min(1, v)), smooth = v => (v = clamp(v), v * v * (3 - 2 * v)), rnd = (a, b) => a + Math.random() * (b - a);
+
+  CI.createWoods = (S, D, { calm, wake, cue }) => {
+    const W = { TUNE, t: null }, held = new Map(), out = [], reach = (x, y) => Math.hypot(x - HX, y - HY) / TUNE.speed;
+    let shaking = false, said = 0;
+    const lair = el('g', {}, S.night), head = el('g', {}, lair), look = el('g', {}, lair);
+    const fog = el('radialGradient', { id: 'lair' }, el('defs', {}, S.svg)); for (const [q, o] of [[0, .95], [.42, .82], [.72, .42], [1, 0]]) el('stop', { offset: q, 'stop-color': '#03070a', 'stop-opacity': o }, fog);
+    el('ellipse', { cx: 0, cy: 5, rx: 27, ry: 21, fill: 'url(#lair)' }, head); for (const q of [-1, 1]) el('circle', { cx: q * 9.4, cy: -7.4, r: 4.6, fill: 'url(#lair)' }, head);
+    for (const q of [-1, 1]) {
+      el('circle', { cx: q * 4.6, cy: 2, r: 5.4, fill: '#b9f07a', opacity: .16 }, look);
+      el('path', { d: `M${q * 1.7} 3.6Q${q * 3.4} -.9 ${q * 7.6} -.6Q${q * 6.6} 4 ${q * 1.7} 3.6Z`, fill: '#d6f79a' }, look);
+      el('ellipse', { cx: q * 4.6, cy: 1.6, rx: .62, ry: 1.9, fill: '#16240f' }, look);
+    }
+    const flock = el('g', { fill: 'none', stroke: '#a9bcc4', 'stroke-width': 1.7, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, S.night), birds = [...Array(7)].map((_, i) => ({ e: el('path', {}, flock), x: HX + Math.cos(i * 2.4) * 46, y: HY + Math.sin(i * 2.4) * 46, a: -2.5 + i * .44, v: 30 + i * 37 % 17, wait: .35 + i * 53 % 11 * .07, beat: 15 + i % 3 * 2 }));
+    for (const e of [lair, flock]) show(e, false);
+    const bare = p => M.wood.lane.some(q => { const g = V.depth(...p) - V.depth(...q); return g > 0 && g < 120 && Math.abs(V.project(...p)[0] - V.project(...q)[0]) < 30; });
+    let den = M.wood.dens[0];
+    const lurk = () => { const s = p => { const [X, Y] = V.toScreen(...p, 13); return X > V.W * .08 && X < V.W * .92 && Y > V.H * .16 && Y < V.H * .86 ? 1e4 + V.depth(...p) - bare(p) * 5e3 : -Math.hypot(X - V.CX, Y - V.CY); }; den = M.wood.dens.reduce((a, b) => s(b) > s(a) ? b : a); };
+
+    const quiet = () => !(D.rate > 1 || D.replay || D.party && !D.party.over || D.vigil || D.target || D.storm > 0 || D.world.weather.length || D.omen.showing || D.block || S.lit || D.clock < D.alarm || D.bye || D.engraving);
+    W.night = () => {
+      const m = D.mind.tiger ??= { next: D.mind.lap + Math.round(rnd(...TUNE.first)) };
+      if (D.mind.lap > m.next + 3) m.next = D.mind.lap + Math.round(rnd(0, 3));
+      if (D.mind.lap < m.next) return;
+      if (!quiet()) { m.next = D.mind.lap + 1; return; }
+      W.roar();
+    };
+    W.roar = () => {
+      const m = D.mind.tiger ??= {}; Object.assign(m, { next: D.mind.lap + Math.round(rnd(...TUNE.every)), day: D.world.day, lap: D.mind.lap }); W.t = 0; said = 0; out.length = 0; lurk();
+      const seen = new Set(); for (const a of S.dolls) if (a.hidden && !a.busy && !a.leaving && a.bed) { const k = a.village + a.bed.at.map(Math.round); if (!seen.has(k)) { seen.add(k); out.push(a); } }
+      for (const a of out) wake(a, () => W.t === null || W.t > reach(a.x, a.y) + 1, () => W.t === null || W.t > TUNE.stare);
+      D.tell?.('黑森林裡傳來一聲虎嘯', 'tiger');
+    };
+    W.stop = () => { if (W.t === null) return; W.t = null; for (const a of [...held.keys()]) free(a); for (const e of [lair, flock]) show(e, false); still(); };
+    const still = () => { if (shaking) for (const p of S.woods) if (p.sway) { p.sway = 0; if (!p.off) p.turn(); } shaking = false; };
+
+    const free = a => { const was = held.get(a); held.delete(a); if (was.co === a.co) Object.assign(a, { stride: was.stride, want: was.want, lookUp: was.lookUp }); };
+    W.holds = a => {
+      if (W.t === null && !held.size) return false;
+      if (W.t === null || a.hidden || a.leaving || a.way || a.solo || W.t < reach(a.x, a.y) || W.t > TUNE.stare || out.includes(a)) { if (held.has(a)) free(a); return false; }
+      if (!held.has(a)) { held.set(a, { co: a.co, stride: a.stride, want: a.want, lookUp: a.lookUp }); a.jump = a.boat ? 9 : 0; }
+      a.stride = 0; a.lookUp = 0; a.glance = null; a.want = Math.atan2(HY - a.y, HX - a.x);
+      return true;
+    };
+    W.stirred = v => W.t !== null && W.t > reach(...M.villages[v].c) && W.t < TUNE.lit;
+
+    W.frame = (dt, turning) => {
+      if (W.t === null) return;
+      if (D.rate > 1 || D.replay || D.omen.showing || D.block || D.ringAt < 1 || D.target) return W.stop();
+      W.t += dt; const t = W.t;
+      if (t > TUNE.end) return W.stop();
+      if (!calm && t < TUNE.shake + 2.4) { shaking = true; for (const p of S.woods) { const u = t - reach(p.x, p.y) * 1.6 - .1, k = u <= 0 || u > TUNE.shake ? 0 : Math.min(1, u * 5) * (1 - u / TUNE.shake) ** 1.4; const w = k * TUNE.sway * Math.sin(u * 13 + p.x * .05); if (w || p.sway) { p.sway = w; if (!p.off && !turning) p.turn(); } } } else if (shaking) still();
+      const fly = !calm && t < 5.4; show(flock, fly);
+      if (fly) for (const b of birds) { const u = t - b.wait; if (u < 0) { set(b.e, 'd', ''); continue; } const k = V.far(1.9), [X, Y] = V.project(b.x, b.y, 58), w = Math.sin(u * b.beat) * 3.4 * k, s = 5.4 * k;
+        set(b.e, 'd', `M${f1(-s)} ${f1(-w)}Q${f1(-s * .4)} ${f1(-w * .2 - 1.4)} 0 0Q${f1(s * .4)} ${f1(-w * .2 - 1.4)} ${f1(s)} ${f1(-w)}`); set(b.e, 'transform', `translate(${f1(X + Math.cos(b.a) * b.v * u)} ${f1(Y - (26 * u + b.v * .9 * u) + 2.4 * u * u)})`); set(b.e, 'stroke-opacity', (.85 * clamp(u * 4) * (1 - smooth((u - 2.4) / 2.2))).toFixed(2)); }
+      const [on, off] = TUNE.eyes; if (t < on - 1) lurk();
+      const near = smooth((t - on + 1) / 1) * (1 - smooth((t - off) / .9)), open = t < on || t > off ? 0 : Math.min(1, (t - on) / .28, (off - t) / .16, calm ? 1 : Math.abs(t - TUNE.blink) / .12); show(lair, near > 0);
+      if (near > 0) { const [X, Y] = V.project(...den, 13), k = 1.25 * V.far(2.2); set(lair, 'transform', `translate(${f1(X)} ${f1(Y)}) scale(${f1(k)})`); set(head, 'opacity', (.72 * near).toFixed(2)); show(look, open > .02); set(look, 'transform', `translate(0 ${f1(1.6 * (1 - open))}) scale(1 ${Math.max(.02, open).toFixed(2)})`); }
+      if (V.tier !== 'far' && said < 2 && t > [2.6, 9][said]) { const a = [...out, ...held.keys()].find(a => !a.hidden && !a.off && a !== W.who && (([x, y]) => x > 40 && x < V.W - 40 && y > V.H * .2 && y < V.H * .85)(V.toScreen(a.x, a.y))); if (a) { W.who = a; cue(a, said ? 'bolt' : 'roar'); said++; } else if (t > [5, 12][said]) said++; }
+    };
+    Object.defineProperties(W, { out: { get: () => out }, held: { get: () => [...held.keys()] }, den: { get: () => den }, eyes: { get: () => W.t !== null && W.t > TUNE.eyes[0] && W.t < TUNE.eyes[1] } });
+    return W;
+  };
+})();
+</script>
+<script>
+(() => {
+  const V = CI.view, M = CI.map, { el, f1, C, set, show } = CI.pieces, HALF = M.HALF, k0 = M.k;
   const TUNE = {
     slide: 7.2,
     leave: 14.7, hung: 19.7,
@@ -2555,6 +2701,9 @@ CI.params = {
     twins: [{ lag: .5, side: 36, size: .56, beat: 5.2, off: 0 }, { lag: 1, side: -34, size: .43, beat: 6.6, off: 2.1 }],
     rise: 1.3, fly: 7.2, seeStar: 9.8, starEnd: 11,
     ahead: 1, burst: 1.6, dieOut: 2.6,
+    shed: 2.4, glint: .7, close: .9,
+    rim: 19,
+    glow: [1, .66, .4], beam: [190, 168, 146],
   };
   const clamp = v => Math.max(0, Math.min(1, v)), smooth = v => (v = clamp(v), v * v * (3 - 2 * v)), mix = (a, b, u) => a + (b - a) * u;
 
@@ -2563,12 +2712,15 @@ CI.params = {
     ['path', { d: [-66, -40, -14, 14, 40, 66].map(wave).join(''), fill: 'none', stroke: '#41312a', 'stroke-width': 3, 'stroke-linecap': 'round' }],
     ['circle', { r: 94, fill: 'none', stroke: C.gold, 'stroke-width': 9 }], ['path', { d: 'M-72 -60A94 94 0 0 1 -10 -93.5', fill: 'none', stroke: '#ffeeb4', 'stroke-width': 9, 'stroke-linecap': 'round' }]];
   CI.pieces.discArt = r => `<g transform="scale(${f1(r) / 100})">${FACE.map(([t, o]) => `<${t} ${Object.entries(o).map(([k, v]) => `${k}="${v}"`).join(' ')}/>`).join('')}</g>`;
-  const RAIN = ['#ff6f61', '#ffa24d', '#ffdf6b', '#5fd48c', '#62bdf2', '#b08cf0'], ARCH = { x: -22, y: -25, out: 135, band: 6, deep: 14, leg: 46 };
+  const RAIN = ['#ff6f61', '#ffa24d', '#ffdf6b', '#5fd48c', '#62bdf2', '#b08cf0'], ARCH = { x: -22 * k0, y: -25 * k0, out: 135 * k0, band: 6 * k0, deep: 14, leg: 46 * k0 };
   const BUDS = [17, 73, 135, 197, 253, 343].map(q => [M.temple.c[0] + Math.cos(q * Math.PI / 180) * 21.5, M.temple.c[1] + Math.sin(q * Math.PI / 180) * 21.5]);
   const half = (r, w) => `M${f1(-r)} 0A${f1(r)} ${f1(r)} 0 0 1 ${f1(r)} 0H${f1(r - w)}A${f1(r - w)} ${f1(r - w)} 0 0 0 ${f1(w - r)} 0Z`;
   const STAR = [...Array(10)].map((_, i) => { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 44 : 100; return `${f1(Math.cos(a) * r)} ${f1(Math.sin(a) * r)}`; });
   const STARRY = [['path', { d: `M${STAR.join('L')}Z`, fill: '#9c6a1c', stroke: '#9c6a1c', 'stroke-width': 16, 'stroke-linejoin': 'round', transform: 'translate(4 9)' }], ['path', { d: `M${STAR.join('L')}Z`, fill: C.gold, stroke: C.gold, 'stroke-width': 16, 'stroke-linejoin': 'round' }],
     ['path', { d: 'M0 -78L15 -22L-15 -22ZM-74 -26L-22 -16L-14 8Z', fill: '#ffe08a', stroke: '#ffe08a', 'stroke-width': 8, 'stroke-linejoin': 'round' }], ['path', { d: 'M-26 34Q0 24 26 34M-20 14Q0 6 22 14', fill: 'none', stroke: '#b98420', 'stroke-width': 4, 'stroke-linecap': 'round' }]];
+  const rim = (r, from, to) => { const p = q => `${f1(Math.sin(q * Math.PI / 180) * r)} ${f1(-Math.cos(q * Math.PI / 180) * r)}`, n = Math.ceil((to - from) / 120); return `M${p(from)}` + [...Array(n)].map((_, i) => `A${r} ${r} 0 0 1 ${p(from + (to - from) * (i + 1) / n)}`).join(''); };
+  const PIT = [44, 41, 36], corners = (k, tip, pit) => { const sum = k.reduce((a, b) => a + b), out = []; let u = -k[0] / 2; k.forEach((w, i) => { out.push([u + w / 2, tip[i]], [u + w, pit]); u += w; }); return out.map(([u, r]) => [-Math.PI / 2 + u / sum * 2 * Math.PI, r]); };
+  const polar = ([q, r]) => `${f1(Math.cos(q) * r)} ${f1(Math.sin(q) * r)}`, shine = q => `M${polar([q, 78])}L${polar([q + .6, 27])}L${polar([q - .6, 27])}Z`;
   const tags = a => a.map(([t, o]) => `<${t} ${Object.entries(o).map(([k, v]) => `${k}="${v}"`).join(' ')}/>`).join('');
   CI.pieces.starArt = r => `<g transform="rotate(12) scale(${f1(r) / 100})">${tags(STARRY)}</g>`;
   CI.pieces.rainArt = r => { const w = r / 7.4; return `<g fill-opacity=".86">${RAIN.map((c, i) => `<path d="${half(r - i * w, w)}" fill="${c}"/>`).join('')}</g><path d="${half(r, .01)}" fill="none" stroke="#fff4e2" stroke-opacity=".7" stroke-width="${f1(r * .05)}"/>`; };
@@ -2591,18 +2743,19 @@ CI.params = {
       const sky = el('g', {}, S.night), sun = el('g', {}, sky);
       const rays = el('path', { d: spikes(16, 100, 124, 146), stroke: C.gold, 'stroke-width': 13, 'stroke-linecap': 'round' }, sun);
       el('circle', { r: 97, fill: C.gold }, sun); el('circle', { r: 72, cx: -8, cy: -8, fill: '#f3c65c' }, sun);
-      const disc = el('g', {}, sky), halo = el('circle', { r: 108, fill: 'none', stroke: '#ffe08a', 'stroke-width': 16, opacity: 0 }, disc), body = el('g', {}, disc);
-      for (const [tag, o] of FACE) el(tag, o, body);
+      const disc = el('g', {}, sky), halo = el('path', { fill: 'none', stroke: '#ffe08a', 'stroke-width': 16, opacity: 0 }, disc), body = el('g', {}, disc);
+      FACE.slice(0, 3).forEach(([tag, o]) => el(tag, o, body)); el('circle', { r: 94, fill: 'none', stroke: '#5b463a', 'stroke-width': 7 }, body), slot = body.lastChild;
+      const gold = el('path', { fill: 'none', stroke: C.gold, 'stroke-width': 9 }, body); el(...FACE[4], body); const chip = el('g', {}, disc), chips = [['#c98f2e', 13], [C.gold, 9], ['#fff1bd', 9]].map(([stroke, w]) => el('path', { fill: 'none', stroke, 'stroke-width': w }, chip)); show(chip, false);
       const ash = el('circle', { r: 100, fill: '#a39a90', opacity: 0 }, body), bits = el('g', {}, sky);
-      const shards = [...Array(9)].map((_, i) => { const a = i * 2 * Math.PI / 9 + .2, b = a + 2 * Math.PI / 9, p = (q, r) => `${f1(Math.cos(q) * r)} ${f1(Math.sin(q) * r)}`; const e = el('g', {}, bits); el('path', { d: `M0 0L${p(a, 100)}A100 100 0 0 1 ${p(b, 100)}Z`, fill: i % 2 ? '#2b201b' : '#3a2b24' }, e); el('path', { d: `M${p(a, 95)}A95 95 0 0 1 ${p(b, 95)}`, fill: 'none', stroke: C.gold, 'stroke-width': 9 }, e); return { e, a: (a + b) / 2, v: 150 + i * 37 % 90, spin: (i % 2 ? 1 : -1) * (90 + i * 53 % 120) }; });
+      const shards = [...Array(9)].map((_, i) => { const a = i * 2 * Math.PI / 9 - Math.PI / 2, b = a + 2 * Math.PI / 9, p = (q, r) => `${f1(Math.cos(q) * r)} ${f1(Math.sin(q) * r)}`; const e = el('g', {}, bits); el('path', { d: `M0 0L${p(a, 100)}A100 100 0 0 1 ${p(b, 100)}Z`, fill: i % 2 ? '#2b201b' : '#3a2b24' }, e); const edge = el('path', { d: `M${p(a, 95)}A95 95 0 0 1 ${p(b, 95)}`, fill: 'none', stroke: C.gold, 'stroke-width': 9 }, e); return { e, edge, a: (a + b) / 2, v: 150 + i * 37 % 90, spin: (i % 2 ? 1 : -1) * (90 + i * 53 % 120) }; });
       const sparks = [...Array(14)].map((_, i) => ({ e: el('circle', { r: 7, fill: i % 3 ? C.gold : '#ffeeb4' }, bits), a: i * 2.4, v: 230 + i * 71 % 190 }));
       for (const e of [shade, sun, disc, bits]) show(e, false);
-      return { shade, rings, sun, rays, disc, halo, body, ash, bits, shards, sparks };
+      return { shade, rings, sun, rays, disc, halo, body, slot, gold, chip, chips, ash, bits, shards, sparks };
     })();
     const put = (e, X, Y, s, more = '') => set(e, 'transform', `translate(${f1(X)} ${f1(Y)}) scale(${s.toFixed(3)})${more}`);
 
-    const middle = () => { const [X, Y] = V.project(0, 0, V.W > V.H ? 270 : 360); return { X, Y, s: 1.28 }; };
-    const roof = () => V.project(...M.temple.c, 40 + 14 * (D.world?.faith.statue ?? 0)), size = () => TUNE.small / 100 * Math.max(1, Math.min(2, .8 / V.z));
+    const middle = () => { const [X, Y] = V.project(0, 0, (V.W > V.H ? 270 : 360) * k0); return { X, Y, s: 1.28 * k0 }; };
+    const roof = () => V.project(...M.temple.c, 40 + 14 * (D.world?.faith.statue ?? 0)), size = () => TUNE.small / 100 * V.far();
     const hook = () => { const s = size(), [X, Y] = roof(); return { X, Y: Y - s * 108, s }; };
     const slid = () => t < TUNE.slide ? smooth(t / TUNE.slide) : 1, gone = () => smooth((t - TUNE.leave) / (TUNE.hung - TUNE.leave));
     const shadow = () => { const q = calm ? 0 : (1 - slid() - gone()) * 3 * HALF; return [dir[0] * q, dir[1] * q]; };
@@ -2611,7 +2764,7 @@ CI.params = {
 
     let way = [];
     const route = () => { const v = D.vigil && !D.vigil.done ? D.vigil.v : 'sea', VID = E.VID, i = VID.indexOf(v), stops = [0, 1, 2].map(k => VID[(i + k) % 3]), c = stops.map(v => M.villages[v].c), [a, b] = c[0];
-      way = [[a * 2.4, b * 2.4, 250], [...c[0], 118], [...c[1], 124], [...c[2], 130]]; way.stops = stops; };
+      way = [[a * 2.4, b * 2.4, 250 * k0], [...c[0], 118 * k0], [...c[1], 124 * k0], [...c[2], 130 * k0]]; way.stops = stops; };
     const along = u => { const [X, Y] = roof(), pts = way.map(p => V.project(...p)).concat([[X, Y - size() * 78]]), n = pts.length - 1, q = clamp(u) * n, i = Math.min(n - 1, Math.floor(q)), f = q - i, g = k => pts[Math.max(0, Math.min(n, k))];
       return [0, 1].map(k => { const [a, b, c, d] = [g(i - 1)[k], g(i)[k], g(i + 1)[k], g(i + 2)[k]]; return .5 * (2 * b + (c - a) * f + (2 * a - 5 * b + 4 * c - d) * f * f + (3 * b - a - 3 * c + d) * f ** 3); }); };
     const flown = (q = t) => { const u = clamp((q - TUNE.rise) / TUNE.fly); return 1 - (1 - u) ** 1.15; };
@@ -2657,7 +2810,7 @@ CI.params = {
       if (glow) a.push(stop(rad(5) - ARCH.band - 13, '#fff1d6', 0));
       for (let i = 5; i >= 0; i--) { const h = ARCH.band * TUNE.soft / 2; a.push(stop(rad(i) - ARCH.band + h, RAIN[i]), stop(rad(i) - h, RAIN[i])); }
       if (glow) a.push(stop(SPAN, '#fff1d6', 0)); return { g, a }; };
-    const FADE = [[0, 5, .12], [5, 10, .3], [10, 15, .48], [15, 20, .66], [20, 26, .84], [26, ARCH.leg, 1]];
+    const FADE = [[0, 5, .12], [5, 10, .3], [10, 15, .48], [15, 20, .66], [20, 26, .84], [26, 46, 1]].map(([a, b, o]) => [a * k0, b * k0, o]);
     class Leg extends PIECE {
       constructor(end) { super(S.pieces, ARCH.x, ARCH.y + (end ? -1 : 1) * (ARCH.out - ARCH.band * 3)); this.part = end ? 2 : 0; this.tint = tints(`rain-leg${end}`); this.q = FADE.map(([, , o]) => paths(this.el, `url(#rain-leg${end})`, RAIN[0], o)); this.hidden = true; this.off = false; }
       draw() { const o = V.project(this.x, this.y), n = R.up.indexOf(true); set(this.tint.g, 'gradientTransform', slant(R.k, o)); this.q.forEach((q, j) => { fill(q, n < 0 ? NONE : band(n, 5, R.k, this.part, o, FADE[j][0], FADE[j][1])); if (n >= 0) set(q.outer, 'fill', RAIN[n]); }); }
@@ -2703,23 +2856,47 @@ CI.params = {
     const star = () => G ??= (() => {
       const sky = el('g', {}, S.night), halo = el('g', {}, sky), tail = el('path', { fill: '#f6cf6a', opacity: .55 }, sky), core = el('path', { fill: '#fff1bd', opacity: .9 }, sky), dust = [...Array(12)].map((_, i) => ({ e: el('circle', { r: f1(1.5 + i % 3), fill: i % 2 ? '#ffe9a6' : C.gold }, sky), i }));
       for (const [r, o] of [[250, .1], [190, .14], [140, .2]]) el('circle', { r, fill: '#ffe08a', opacity: o }, halo);
-      const body = el('g', {}, sky), rays = el('path', { d: spikes(10, 128, 150, 190), stroke: '#ffe9a6', 'stroke-width': 9, 'stroke-linecap': 'round', opacity: .8 }, body), face = el('g', {}, body); for (const [tag, o] of STARRY) el(tag, o, face);
+      const body = el('g', {}, sky), rays = el('path', { d: spikes(10, 128, 150, 190), stroke: '#ffe9a6', 'stroke-width': 9, 'stroke-linecap': 'round', opacity: .8 }, body), face = el('g', {}, body), [under, top, lit, grain] = STARRY.map(([tag, o]) => el(tag, o, face)), chips = [0, 1].map(() => { const e = el('g', {}, face), gold = el('path', { fill: C.gold, stroke: C.gold, 'stroke-width': 16, 'stroke-linejoin': 'round' }, e), hot = el('path', { fill: '#fff1bd', stroke: '#fff1bd', 'stroke-width': 16, 'stroke-linejoin': 'round' }, e); show(e, false); return { e, gold, hot }; });
       const ash = el('path', { d: `M${STAR.join('L')}Z`, fill: '#8d8577', stroke: '#8d8577', 'stroke-width': 18, 'stroke-linejoin': 'round', opacity: 0 }, face);
       const sparks = [...Array(22)].map((_, i) => ({ e: el('circle', { r: 9 - i % 4, fill: i % 3 ? C.gold : '#fff1bd' }, sky), a: i * 2.4, v: 150 + i * 71 % 260 })); show(sky, false);
       const twins = TUNE.twins.map(k => { const tail = el('path', { fill: '#f6cf6a', 'fill-opacity': 0 }, sky), g = el('g', {}, sky), glow = el('circle', { r: 175, fill: '#ffe08a' }, g), ray = el('path', { d: 'M0 -230L16 -16L230 0L16 16L0 230L-16 16L-230 0L-16 -16Z', fill: '#fff6d2' }, g), body = el('path', { d: `M${STAR.join('L')}Z`, fill: '#ffd866', stroke: '#d99a2b', 'stroke-width': 26, 'paint-order': 'stroke', 'stroke-linejoin': 'round' }, g); show(g, false); return { k, tail, g, glow, ray, body }; });
-      return { sky, halo, tail, core, dust, body, rays, face, ash, sparks, twins };
+      return { sky, halo, tail, core, dust, body, rays, face, under, top, lit, grain, chips, ash, sparks, twins };
     })();
-    const beside = (u, side) => { if (!side) return along(u); const [x, y] = along(u), [a, b] = along(Math.max(0, u - .02)), [c, d] = along(Math.min(1, u + .02)), n = Math.hypot(c - a, d - b) || 1; return [x - (d - b) / n * side, y + (c - a) / n * side]; };
+    const beside = (u, side) => { if (!side) return along(u); const [x, y] = along(u), [a, b] = along(Math.max(0, u - .02)), [c, d] = along(Math.min(1, u + .02)), n = (Math.hypot(c - a, d - b) || 1) / k0; return [x - (d - b) / n * side, y + (c - a) / n * side]; };
     const ribbon = (q, len, w, side = 0) => { const pts = []; for (let k = 0; k <= 16; k++) { const u = flown(q - k * len / 16); pts.push(q - k * len / 16 < TUNE.rise ? null : beside(u, side)); } const a = pts.filter(Boolean); if (a.length < 3) return ''; const L = [], M2 = [];
       a.forEach(([x, y], k) => { const [p, r] = a[Math.min(a.length - 1, k + 1)], [m, n] = a[Math.max(0, k - 1)], d = Math.hypot(m - p, n - r) || 1, h = w * (1 - k / (a.length - 1)); L.push(`${f1(x + (n - r) / d * h)} ${f1(y - (m - p) / d * h)}`); M2.unshift(`${f1(x - (n - r) / d * h)} ${f1(y + (m - p) / d * h)}`); }); return `M${L.concat(M2).join('L')}Z`; };
 
-    const begin = (m, k = kind) => { kind = k; if (k === 'eclipse') parts(); else if (k === 'rainbow') rain(); else star(); mode = m; t = 0; O.showing = m === 'show'; };
+    let lost = 0, shed = null, worn = '';
+    const age = () => Math.min(2, E.passed(D.world)), loose = () => shed ? shed.t < TUNE.glint ? 0 : shed.t - TUNE.glint : null;
+    const wear = n => { lost = n; shed = null; worn = ''; };
+    const aging = dt => {
+      if (['show', 'hang'].includes(mode) && D.world.omen.on) { const n = age(); if (n < lost || n > lost && (fast() || calm)) wear(n); else if (n > lost) { shed = { t: 0, from: lost }; lost = n; } }
+      if (shed && (shed.t += dt) >= TUNE.shed) shed = null;
+    };
+    const drift = (e, u, [x, y], spin) => { const h = Math.hypot(x, y) || 1; set(e, 'transform', `translate(${f1(x / h * 46 * u)} ${f1(y / h * 20 * u + 170 * u * u)}) rotate(${f1(spin * u)} ${f1(x)} ${f1(y)})`); set(e, 'opacity', (1 - smooth((u - .8) / .8)).toFixed(2)); };
+    const dressDisc = () => {
+      const u = loose(), n = shed && !u ? shed.from : lost, w = +mix(9, TUNE.rim, mode === 'show' ? gone() : 1).toFixed(1), r = f1(98.5 - w / 2), key = `d${n} ${w}`; if (worn !== key) { worn = key; set(P.gold, 'd', rim(r, n * 120, 360)); set(P.gold, 'stroke-width', w); set(P.slot, 'r', r); set(P.slot, 'stroke-width', w - 2); set(P.halo, 'd', rim(108, n * 120, 360)); P.shards.forEach((s, i) => show(s.edge, i >= n * 3)); }
+      show(P.chip, !!shed); if (!shed) return;
+      if (shed.d !== lost) { shed.d = lost; P.chips.forEach((e, i) => { set(e, 'd', rim(r, shed.from * 120, lost * 120)); set(e, 'stroke-width', i ? w : w + 5); }); }
+      const q = (shed.from + lost) * 60 * Math.PI / 180; set(P.chips[2], 'opacity', (smooth(shed.t / TUNE.glint) * (1 - .6 * smooth(u / .8))).toFixed(2)); drift(P.chip, u, [Math.sin(q) * 80, -Math.cos(q) * 80], 50);
+    };
+    const dressStar = () => {
+      const u = loose(), n = shed && !u ? shed.from : lost, o = shed ? smooth(u / TUNE.close) : 1, v = shed ? mix(shed.from, lost, o) : lost, key = `s${n} ${v.toFixed(3)}`;
+      G.turn = v; G.light = [0, 1].reduce((l, i) => mix(l, TUNE.glow[i + 1], clamp(v - i)), 1); const gone = [0, 1].filter(i => shed && i >= shed.from && i < lost);
+      const now = (m, tip) => corners([1, 1, 1, 1 - clamp(v - 1), 1 - clamp(v)], [0, 1, 2, 3, 4].map(i => i < 5 - m ? 100 : tip), mix(PIT[Math.floor(v)], PIT[Math.min(2, Math.floor(v) + 1)], v % 1));
+      if (worn !== key) { worn = key; const c = now(n, PIT[n]), d = n ? `M${c.map(polar).join('L')}Z` : STARRY[0][1].d; for (const e of [G.under, G.top, G.ash]) set(e, 'd', d); set(G.lit, 'd', n ? shine(c[0][0]) + shine(c[(4 - n) * 2][0]) : STARRY[2][1].d); set(G.rays, 'd', spikes(10 - 2 * n, 128, 150 - 6 * n, TUNE.beam[n])); }
+      G.chips.forEach(({ e, gold, hot }, i) => { const on = gone.includes(i); show(e, on); if (!on) return;
+        if (!shed[i]) { const c = corners([1, 1, 1, 1, shed.from ? 0 : 1], Array(5).fill(100), PIT[shed.from]), k = (4 - i) * 2, d = `M${[c[(k + 9) % 10], c[k], c[k + 1]].map(polar).join('L')}Z`; shed[i] = [Math.cos(c[k][0]) * 62, Math.sin(c[k][0]) * 62]; set(gold, 'd', d); set(hot, 'd', d); }
+        set(hot, 'opacity', (smooth(shed.t / TUNE.glint) * (1 - .6 * smooth(u / .8))).toFixed(2)); drift(e, u, shed[i], -70); });
+    };
+
+    const begin = (m, k = kind) => { kind = k; if (k === 'eclipse') parts(); else if (k === 'rainbow') rain(); else star(); mode = m; t = 0; O.showing = m === 'show'; if (shed) wear(lost); };
     O.begin = world => {
       E.VID.forEach(v => world.villages[v].people.forEach((p, i) => { const a = S.dolls.find(a => a.id === p.id); if (a) a.trusts = E.believes(world, i); }));
       O.clear(true); woken.clear(); day = D.night < .4; kind = world.omen.on.kind;
       const q = Math.atan2(V.C, V.N) - .42; dir = [Math.cos(q), Math.sin(q)];
       const f = O.from; O.from = null; const [X, Y] = f ? V.project(f.x, f.y, f.z) : V.project(0, 0, 60); at = { X, Y, s: f ? .15 * 1.33 * f.scale : .4 };
-      if (kind === 'rainbow') { rain(); weed(); D.mind.vow = null; arches(0); R.k = calm ? 1 : 0; } else if (kind === 'star') { star(); route(); O.told = false; }
+      wear(0); if (kind === 'rainbow') { rain(); weed(); D.mind.vow = null; arches(0); R.k = calm ? 1 : 0; } else if (kind === 'star') { star(); route(); O.told = false; }
       begin('show'); O.start = { ...at };
     };
     const stop = () => { for (const a of [...frozen.keys()]) free(a); O.showing = false; };
@@ -2732,7 +2909,7 @@ CI.params = {
     O.clear = keep => { stop(); mode = null; O.cover = 0; if (P) for (const e of [P.shade, P.sun, P.disc, P.bits]) show(e, false); if (G) show(G.sky, false); if (R) { clearRain(); if (!keep && !R.buds.some(b => b?.how === 'open')) weed(); } };
     O.sync = world => {
       const on = world.omen?.on; D.world = world;
-      if (on && (!['show', 'hang'].includes(mode) || kind !== on.kind)) { O.clear(true); kind = on.kind; if (kind === 'rainbow') { rain(); weed(); arches(E.vowed(world)); redraw(); } else if (kind === 'star') { star(); route(); } begin('hang'); }
+      if (on && (!['show', 'hang'].includes(mode) || kind !== on.kind)) { O.clear(true); kind = on.kind; if (kind === 'rainbow') { rain(); weed(); arches(E.vowed(world)); redraw(); } else if (kind === 'star') { star(); route(); } wear(Math.min(2, E.passed(world))); begin('hang'); }
       else if (!on && (mode === 'hang' || mode === 'show')) O.clear();
       const v = D.mind?.vow, fresh = v != null && world.day - v <= TUNE.fresh && on?.kind !== 'rainbow';
       if (fresh && !mode?.startsWith('b') && !R?.buds.some(b => b?.how === 'open')) { rain(); for (let i = 0; i < 6; i++) plant(i, 'open'); } else if (!fresh && R && on?.kind !== 'rainbow' && !['bloom', 'crack'].includes(mode) && R.buds.length) weed();
@@ -2742,7 +2919,7 @@ CI.params = {
     const eclipse = (dt, T) => {
       const live = mode === 'show', whole = live || mode === 'hang' || mode === 'fall';
       const u = slid(), q = gone(), over = live ? smooth((u - .35) / .6) * (1 - smooth(q / .65)) : 0; O.cover += Math.max(-dt / .6, Math.min(dt / .3, over - O.cover));
-      show(P.shade, live); show(P.disc, whole); show(P.bits, mode === 'crack' && !calm);
+      dressDisc(); show(P.shade, live); show(P.disc, whole); show(P.bits, mode === 'crack' && !calm);
       if (live) {
         const [a, b] = shadow(); set(P.shade, 'transform', V.groundMatrix()); const k = strong() * TUNE.dark / 3 * (1 + .25 * (1 - D.night));
         for (const r of P.rings) { set(r, 'cx', f1(a)); set(r, 'cy', f1(b)); set(r, 'opacity', k.toFixed(3)); }
@@ -2784,9 +2961,9 @@ CI.params = {
       }
     };
     const meteor = (dt, T) => {
-      show(G.sky, true); const h = { X: roof()[0], Y: roof()[1] - size() * 78, s: size() }, live = mode === 'show' && !calm, landed = !live || t >= TUNE.rise + TUNE.fly;
-      if (live && t < TUNE.rise) { const u = smooth(t / TUNE.rise), [X, Y] = along(0), s = O.start; at = { X: mix(s.X, X, u), Y: mix(s.Y, Y, u), s: mix(s.s, .22, u) }; }
-      else if (!landed) { const u = flown(), [X, Y] = along(u); at = { X, Y, s: mix(.3, h.s, smooth((u - .7) / .3)) }; }
+      dressStar(); show(G.sky, true); const h = { X: roof()[0], Y: roof()[1] - size() * 78, s: size() }, live = mode === 'show' && !calm, landed = !live || t >= TUNE.rise + TUNE.fly;
+      if (live && t < TUNE.rise) { const u = smooth(t / TUNE.rise), [X, Y] = along(0), s = O.start; at = { X: mix(s.X, X, u), Y: mix(s.Y, Y, u), s: mix(s.s, .22 * k0, u) }; }
+      else if (!landed) { const u = flown(), [X, Y] = along(u); at = { X, Y, s: mix(.3 * k0, h.s, smooth((u - .7) / .3)) }; }
       else at = h;
       if (mode === 'show' && !O.told && t > .7 && D.vigil) { const g = D.vigil, a = S.dolls.find(a => a.id === g.ids[0] && a.sit); if (a) { O.told = true; if (V.tier === 'far') D.tell?.(`${{ sea: '海村', forest: '林村', mine: '礦村' }[g.v]}有人在看星星，他第一個看到流星`); else cue(a, 'meteor'); } }
       const fly = live && !landed; set(G.tail, 'd', fly ? ribbon(t, 1.5, 100 * at.s * .85) : ''); set(G.core, 'd', fly ? ribbon(t, .9, 100 * at.s * .4) : '');
@@ -2795,8 +2972,8 @@ CI.params = {
         const w = .5 + .5 * Math.sin(T * k.beat + k.off), [X, Y] = beside(flown(q), k.side); put(g, X, Y, at.s * k.size * (.86 + .24 * w)); set(tail, 'fill-opacity', (.5 * o).toFixed(2)); set(glow, 'fill-opacity', ((.12 + .2 * w) * o).toFixed(2)); set(ray, 'fill-opacity', (w * w * o).toFixed(2)); set(ray, 'transform', `scale(${(.5 + .6 * w).toFixed(2)})`); const b = ((.55 + .45 * w) * o).toFixed(2); set(body, 'fill-opacity', b); set(body, 'stroke-opacity', b); }
       for (const { e, i } of G.dust) { const on = live && t > TUNE.rise + .2 && t < TUNE.rise + TUNE.fly + 1.5, q = (t * .9 + i / 12) % 1, w = t - q * 1.5; show(e, on && w > TUNE.rise); if (on && w > TUNE.rise) { const [X, Y] = along(flown(w)); set(e, 'cx', f1(X + Math.sin(i * 5) * 9)); set(e, 'cy', f1(Y + q * q * 46 + Math.cos(i * 3) * 7)); set(e, 'opacity', (1 - q).toFixed(2)); } }
       const since = mode === 'show' ? t - (calm ? 0 : TUNE.rise + TUNE.fly) : 99, dim = mode === 'fall' ? 1 - smooth(t / 1.4) : 1, beat = calm ? 1 : .8 + .2 * Math.sin(T * 1.9), out = mode === 'crack' ? 0 : mode === 'fall' ? 1 - smooth((t - 1.5) / 1) : calm && mode === 'show' ? smooth(t / 2) : 1;
-      show(G.halo, out > 0); put(G.halo, at.X, at.Y, at.s * (landed ? 1 + .06 * beat : .7)); set(G.halo, 'opacity', (out * dim * beat * (.55 + .45 * Math.max(D.night, fly ? .6 : 0))).toFixed(2));
-      show(G.body, out > 0); put(G.body, at.X, at.Y, at.s * (landed && since < .5 && !calm ? 1 + .3 * Math.sin(since / .5 * Math.PI) : 1), fly ? ` rotate(${f1(t * 150 % 360)})` : ` rotate(${calm ? 12 : f1(12 + Math.sin(T * .9) * 3)})`); set(G.body, 'opacity', out.toFixed(2)); show(G.rays, landed && dim > .05); set(G.rays, 'opacity', (.75 * dim * beat).toFixed(2)); set(G.ash, 'opacity', (1 - dim).toFixed(2));
+      show(G.halo, out > 0); put(G.halo, at.X, at.Y, at.s * (landed ? 1 + .06 * beat : .7)); set(G.halo, 'opacity', (out * dim * beat * G.light * (.55 + .45 * Math.max(D.night, fly ? .6 : 0))).toFixed(2));
+      show(G.body, out > 0); put(G.body, at.X, at.Y, at.s * (landed && since < .5 && !calm ? 1 + .3 * Math.sin(since / .5 * Math.PI) : 1), fly ? ` rotate(${f1(t * 150 % 360)})` : ` rotate(${f1(12 - 6 * G.turn + (calm ? 0 : Math.sin(T * .9) * 3))})`); set(G.body, 'opacity', out.toFixed(2)); show(G.rays, landed && dim > .05); set(G.rays, 'opacity', (.75 * dim * beat * G.light).toFixed(2)); set(G.ash, 'opacity', (1 - dim).toFixed(2));
       const pop = mode === 'crack' ? t : since; for (const { e, a, v } of G.sparks) { const on = !calm && pop >= 0 && pop < TUNE.burst; show(e, on); if (on) { const k = mode === 'crack' ? 1.5 : .8, r = v * (1 - (1 - pop / TUNE.burst) ** 2) * h.s * 2.2 * k; set(e, 'cx', f1(h.X + Math.cos(a) * r)); set(e, 'cy', f1(h.Y + Math.sin(a) * r * .8 - (mode === 'crack' ? 40 * pop : 0) + 26 * pop * pop)); set(e, 'opacity', (1 - smooth((pop - .7) / .9)).toFixed(2)); } }
       if (mode === 'crack' && t >= TUNE.burst || mode === 'fall' && t >= TUNE.dieOut) O.clear();
     };
@@ -2805,10 +2982,10 @@ CI.params = {
       t += dt; const T = D.clock;
       if (mode === 'show' && fast()) O.skip();
       if (mode === 'show' && t >= LAST[kind]) { stop(); if (kind === 'rainbow') { show(R.toy, false); R.k = 1; } begin('hang'); }
-      if (kind === 'eclipse') eclipse(dt, T); else { O.cover = Math.max(0, O.cover - dt / .6); if (kind === 'rainbow') rainbow(dt, T); else meteor(dt, T); }
+      if (kind !== 'rainbow') aging(dt); if (kind === 'eclipse') eclipse(dt, T); else { O.cover = Math.max(0, O.cover - dt / .6); if (kind === 'rainbow') rainbow(dt, T); else meteor(dt, T); }
     };
     O.ARCH = ARCH; O.BUDS = BUDS;
-    Object.defineProperties(O, { kind: { get: () => mode && kind }, mode: { get: () => mode }, t: { get: () => t }, at: { get: () => at }, still: { get: () => [...frozen.keys()] }, woken: { get: () => [...woken] },
+    Object.defineProperties(O, { kind: { get: () => mode && kind }, mode: { get: () => mode }, t: { get: () => t }, at: { get: () => at }, lost: { get: () => lost }, shed: { get: () => !!shed }, still: { get: () => [...frozen.keys()] }, woken: { get: () => [...woken] },
       up: { get: () => R ? R.up.filter(Boolean).length : 0 }, buds: { get: () => R ? R.buds.filter(Boolean).map(b => b.how) : [] }, passes: { get: () => passes }, brightness: { get: () => kind === 'star' ? .4 : 1 } });
     return O;
   };
@@ -2821,9 +2998,9 @@ CI.params = {
   const SCRIPT = { sailHome: 9, crack: 6.5, limp: 4.9, run: 13.5 };
   const RING = HALF * .95;
   const DUSK = .525, SLEEP = .69, WAKE = .94, LIE = .05;
-  const LAST = .46;
+  const LAST = .42;
   const CALL = DUSK, GATHER = .635, LIGHT = SLEEP, DAWN = .93;
-  const LAST_DAY = .44;
+  const LAST_DAY = .425;
   const STAR = .7;
 
   const spoils = (w, v) => { const a = w.villages[v]; return a.today.hungry || ['winter', 'storm', 'left'].includes(CI.engine.gloom(w, a)); };
@@ -3233,7 +3410,7 @@ CI.params = {
       if (a.lag) { yield* wait(a.lag); a.lag = 0; }
       while (a.leg < a.way.length) {
         yield* walk(a, a.way[a.leg], a.pace);
-        if (++a.leg === M.road.length - 1 && a.village === 'sea' && !a.leaving) D.tell?.('有個外地人沿著路走向海村', 'came');
+        if (++a.leg === M.road.length - 1 && a.village === 'sea' && !a.leaving) D.tell?.('有個外地人穿過黑森林，走向海村', 'came');
       }
       a.way = null;
       if (a.leaving) { D.gone.push(a); while (true) yield; }
@@ -3247,7 +3424,7 @@ CI.params = {
       const way = [...M.road, ...M.round[a.village], gateOf(a.village)];
       if (D.replay) { a.way = way; a.leg = 1; [a.x, a.y] = way[0]; a.load = 'bundle'; stroll(a); return; }
       if (fast()) { [a.x, a.y] = way.at(-1); return; }
-      a.way = way; a.leg = brisk() ? 5 : 1; [a.x, a.y] = way[a.leg - 1];
+      a.way = way; a.leg = brisk() ? 2 : 1; [a.x, a.y] = way[a.leg - 1];
       a.pace = brisk() ? 15 : 7.5; a.load = 'bundle';
       a.lag = { sea: 0, forest: 3, mine: 6 }[a.village] * (brisk() ? 1 : 2);
     }
@@ -3287,9 +3464,9 @@ CI.params = {
       }
       b.beached = b.hauled = false;
       for (let i = 1; ; i++) {
-        for (let t = rnd(3, 6); t > 0 && !b.call; t -= D.dt) yield;
+        for (let t = rnd(3, 6); t > 0 && !hailed(b); t -= D.dt) yield;
         a.nod = 0; yield* wait(rnd(1.5, 3));
-        if (b.call || b.mend || !state(b).out || i % 5 === 0 && state(b).reach < P.breakReach) yield* land(a, b);
+        if (hailed(b) || b.mend || !state(b).out || i % 5 === 0 && state(b).reach < P.breakReach) yield* land(a, b);
         yield* sail(b, reachPoint(b, i), 3, .7);
       }
     }
@@ -3302,6 +3479,7 @@ CI.params = {
       yield* path(a, [M.exit('sea'), M.pass('sea', 15), dock(a)], 5); yield* unload(a); yield* wait(rnd(.6, 1.6));
       yield* path(a, [...toSea(), side(b, a.mate ? 13 : 14)], 5.2);
     }
+    const hailed = b => b.call || S.dolls.some(o => o.solo && o.boat === b);
     function* shove(a, b) {
       yield* walk(a, [b.x, b.y], 6);
       a.boat = b; b.boarding = true; yield* wait(b.call ? 1.2 : .1); b.boarding = false;
@@ -3573,7 +3751,7 @@ CI.params = {
     function* attend(a, p, i) {
       yield* wait(rnd(0, 1.5));
       if (!near2(a, HOME[p.host].c, 60)) {
-        yield* path(a, [...along(a, [M.exit(a.village), M.pass(a.village, 15), HOME[a.village].gate]), ...M.visit(a.village, p.host), HOME[p.host].gate], 11);
+        yield* path(a, [...along(a, [M.exit(a.village), M.pass(a.village, 15), HOME[a.village].gate]), ...M.visit(a.village, p.host), HOME[p.host].gate], 14);
       }
       while (D.party === p && !p.over && D.sky < DAWN) yield* revel(a, p.host, i);
       yield* live(a);
@@ -3582,7 +3760,7 @@ CI.params = {
       const from = a.away; a.away = null; a.busy = true;
       if (fast()) { [a.x, a.y] = HOME[a.village].gate; a.busy = false; return; }
       const ps = near2(a, HOME[from].c, 90) ? [...route(a, HOME[from].gate, from), ...M.visit(from, a.village)] : near2(a, HOME[a.village].c, 100) ? [] : M.visit(from, a.village).slice(-1);
-      yield* path(a, [...ps, HOME[a.village].gate], 9);
+      yield* path(a, [...ps, HOME[a.village].gate], 11);
       a.busy = false;
     }
     function* revel(a, v, i) {
@@ -3659,7 +3837,7 @@ CI.params = {
       } else { p.scene = -1; p.awe = p.fear = 0; if (o > 0) S.tale.draw(p.joy, v, false); }
       const e = Math.max(0, o) * D.night, [X, Y] = V.project(b.x, b.y);
       S.tale.fade(Math.round(e * 50) / 50);
-      if (e) S.tale.at(X, Y - 68, V.tier === 'far' ? 1.5 : 1.15, (1 - Math.min(1, q / 1.6)) * 26 + Math.sin(D.clock * 1.4) * 1.2);
+      if (e) S.tale.at(X, Y - 68, V.tier === 'far' ? Math.max(1.5, .75 * V.far()) : 1.15, (1 - Math.min(1, q / 1.6)) * 26 + Math.sin(D.clock * 1.4) * 1.2);
       p.dir = Math.floor((p.beat ?? 0) / 8) % 2 ? -1 : 1;
       if (p.beat !== null) p.turn += dt * (p.joy ? .78 : .5) * p.dir;
       if ((p.over || D.sky >= DAWN || D.sky < CALL) && p.k === 0) { D.party = null; S.tale.fade(0); b.burn(0, 0); stacks(); }
@@ -3748,7 +3926,7 @@ CI.params = {
       for (const [h, t] of D.tools) if (h.co !== t.co) { S.drop(t.prop); D.tools.delete(h); }
       for (const a of S.dolls) if (a.passing != null) {
         if (fast()) { young(a); continue; }
-        if (D.sky < LAST_DAY || D.sky >= SLEEP || D.target || !free(a)) continue;
+        if (D.sky < (a.boat ? LAST_DAY - .06 : LAST_DAY) || D.sky >= SLEEP || D.target || !free(a)) continue;
         const l = a.load; play(a, farewell(a)); a.load = l;
       }
     }
@@ -3814,6 +3992,7 @@ CI.params = {
     D.who = (id, v) => dolls.get(id) ?? parted.get(id) ?? { id, village: v, x: HOME[v].gate[0], y: HOME[v].gate[1], z: 0 };
     D.gone = []; D.count = {};
     D.omen = CI.createOmen(S, D, { calm: calmMotion, wake: a => { if (!a.busy && !a.way) play(a, awaken(a)); }, cue: (a, what) => cue(a, what) });
+    D.woods = CI.createWoods(S, D, { calm: calmMotion, wake: (a, now, done) => play(a, peep(a, now, done)), cue: (a, what) => cue(a, what) });
     D.wild = CI.createWildlife(S, D, { calm: calmMotion, hurry, wintry, sunny });
     D.camp = v => {
       const w = D.world.villages[v], bed = CI.engine.beds(w), out = CI.engine.jobs(w).filter((j, i) => (j.stage === 'guest' || i >= bed) && !dolls.get(j.id)?.way).length;
@@ -3887,13 +4066,13 @@ CI.params = {
     };
     D.glance = (a, see, id = a.village, s = 3) => {
       const w = D.world, near = kind => CI.engine.VID.find(v => v !== id && (kind === 'drop' ? Object.keys(CI.engine.DROPS) : [kind]).some(k => D.mind.past[`${k}/${v}`] !== undefined && w.day - D.mind.past[`${k}/${v}`] <= P.taleDays));
-      const at = { sea: () => OUT, store: () => M.store(id), pile: () => M.pile(id), fire: () => M.fire(id), gate: () => HOME[id].gate, temple: () => M.temple.c, carving: () => M.carving.c, arch: () => D.omen.tint(a), winter: () => HOME[near('winter')]?.c, warm: () => HOME[near('warm')]?.c, drop: () => HOME[near('drop')]?.c }[see] ?? (M.stalls[see] ? () => M.stalls[see].c : () => null);
+      const at = { sea: () => OUT, store: () => M.store(id), pile: () => M.pile(id), fire: () => M.fire(id), gate: () => HOME[id].gate, temple: () => M.temple.c, carving: () => M.carving.c, wood: () => M.wood.heart, arch: () => D.omen.tint(a), winter: () => HOME[near('winter')]?.c, warm: () => HOME[near('warm')]?.c, drop: () => HOME[near('drop')]?.c }[see] ?? (M.stalls[see] ? () => M.stalls[see].c : () => null);
       const to = see === 'up' ? null : at();
       if (see === 'up' || to) a.glance = { up: see === 'up', to, until: D.clock + s };
     };
     D.hear = a => {
       const w = D.world, v = w.villages[a.village], i = v?.people.findIndex(p => p.id === a.id) ?? -1;
-      if (i < 0 || a.leaving || a.sit && D.sky >= WAKE) return null;
+      if (i < 0 || a.leaving || a.dim > .2 || a.sit && D.sky >= WAKE) return null;
       const id = a.village, h = HOME[id], j = CI.engine.jobs(v)[i], p = D.party, m = D.mind.night;
       const lit = p && !p.over && p.k > .5 && D.sky > LIGHT && D.sky < DAWN, [x, y] = M.local(id, [a.x, a.y]);
       const place = a.hidden ? 'bed' : a.away ? 'away' : a.boat ? 'boat' : near2(a, h.ground.c, h.ground.r + 4) ? 'field' : id !== 'sea' && near2(a, M.works[id].c, M.works[id].r + 6) ? 'works' : Math.hypot(x, y) < M.plaza ? 'plaza' : 'road';
@@ -3934,6 +4113,10 @@ CI.params = {
       a.busy = true; yield* wait(rnd(.1, 1.4)); emerge(a); a.jump = 0; look(a, [0, 0]); yield* wait(.4); a.lookUp = 1;
       yield* until(() => !D.omen.over(a.x, a.y)); yield* wait(rnd(.6, 2)); a.lookUp = 0;
       yield* live(a);
+    }
+    function* peep(a, now, done) {
+      a.busy = true; yield* until(now); yield* wait(rnd(.2, 1.5)); emerge(a); a.jump = 0; a.want = angle([a.x, a.y], M.wood.heart);
+      yield* until(done); yield* wait(rnd(.4, 3)); yield* live(a);
     }
     const react = (a, act, to) => { a.busy = true; play(a, a.hidden ? roused(a, act, to) : act); };
     const cast = (v, act) => { for (const a of S.dolls) { if (a.leaving || held(a)) continue; if (a.village === v && !a.away && !a.way && !a.boat && !a.hitched) react(a, act(a)); else a.shock = !a.hidden; } };
@@ -4012,7 +4195,7 @@ CI.params = {
       const view = V.camera(j * Math.min(V.z, 1.6));
       if (view !== D.view) S.root.setAttribute('transform', D.view = view);
       D.beamAt += dt;
-      if (D.beamAt < 1.6) { const [X, Y] = V.project(...D.hit); S.beam.setAttribute('transform', `translate(${f1(X)} ${f1(Y)}) scale(${f1(1 / Math.max(.55, Math.min(1.3, V.z)))} 1)`); }
+      if (D.beamAt < 1.6) { const [X, Y] = V.project(...D.hit); S.beam.setAttribute('transform', `translate(${f1(X)} ${f1(Y)}) scale(${f1(1 / Math.max(V.MIN * 1.375, Math.min(1.3, V.z)))} 1)`); }
       { const o = Math.max(0, Math.min(1, 1.35 - D.beamAt * .9)); [...S.beam.childNodes].forEach((e, i) => set(e, 'opacity', (o * (i ? .8 : .5)).toFixed(2))); }
       if (D.splashAt < 1.2) {
         const c = { storm: '#eef5f3', dust: '#efe0b6', snow: '#ffffff', gold: '#ffd76a' }[D.splashOf];
@@ -4035,6 +4218,8 @@ CI.params = {
       D.mind.t += dt;
       evening(dusk, dt); lamps(dusk); aging(dusk); curfew(); carving(dt);
       if (dusk < STAR && D.sky >= STAR && D.sky < DAWN) sleepless();
+      if (dusk < D.woods.TUNE.at && D.sky >= D.woods.TUNE.at && D.sky < DAWN) D.woods.night();
+      D.woods.frame(dt, turning);
       starry(dt);
       const hill = (u, a, b) => Math.max(0, Math.min(1, (u - a) / (b - a)));
       D.night = hill(D.sky, .55, .71) * (1 - hill(D.sky, .93, 1));
@@ -4059,7 +4244,7 @@ CI.params = {
       set(S.dark, 'opacity', Math.min(.74, 1 - (1 - .4 * Math.min(1, s) * gust) * (1 - .16 * chill) * (1 - .62 * D.night * (1 - D.clear * .66)) * (1 - D.omen.TUNE.dim * D.omen.cover)).toFixed(3));
       D.glow = Math.max(Math.max(0, Math.min(1, s * 1.6 - .6)), Math.min(1, D.night * 2.2), chill * .9, D.omen.cover);
       S.setGlow(D.glow);
-      for (const v of CI.engine.VID) { const o = D.dim[v] ?? 1, to = D.sky >= SLEEP && D.sky < WAKE && !hosting(v) && D.clock > D.alarm ? .5 : 1; if (o !== to) S.dim(v, D.dim[v] = Math.abs(to - o) < .01 ? to : o + (to - o) * Math.min(1, dt / 1.6)); }
+      for (const v of CI.engine.VID) { const o = D.dim[v] ?? 1, to = D.sky >= SLEEP && D.sky < WAKE && !hosting(v) && D.clock > D.alarm && !D.woods.stirred(v) ? .5 : 1; if (o !== to) S.dim(v, D.dim[v] = Math.abs(to - o) < .01 ? to : o + (to - o) * Math.min(1, dt / 1.6)); }
       show(S.weather, !!(s || chill || shine));
       if (s !== D.was || s) {
         set(S.seaDark, 'opacity', (.6 * Math.min(1, s)).toFixed(3));
@@ -4070,7 +4255,7 @@ CI.params = {
         });
         for (const d of S.drops) {
           if (!V.sees(d, 150)) continue;
-          const p = (T * 1.2 + d.ph) % 1, [X, Y] = V.project(d.x, d.y, 140 * (1 - p) + 6);
+          const p = (T * 1.2 + d.ph) % 1, [X, Y] = V.project(d.x, d.y, 140 * M.k * (1 - p) + 6);
           d.e.setAttribute('transform', `translate(${f1(X + (1 - p) * 12)} ${f1(Y)})`);
         }
       }
@@ -4093,7 +4278,7 @@ CI.params = {
         b.roll += ((wet * Math.sin(q * 1.1 + b.id) * (2 + s * 15) + (b.beached ? -7 : 0)) - b.roll) * Math.min(1, dt * 7);
       }
       repairs(dt); kin();
-      for (const a of S.dolls) { if (D.omen.holds(a)) continue; if (a.shock && D.ringAt * RING > Math.hypot(a.x - D.hit[0], a.y - D.hit[1])) { a.shock = false; a.jump = 0; } a.co.next(); }
+      for (const a of S.dolls) { if (D.omen.holds(a) || D.woods.holds(a)) continue; if (a.shock && D.ringAt * RING > Math.hypot(a.x - D.hit[0], a.y - D.hit[1])) { a.shock = false; a.jump = 0; } a.co.next(); }
       if (D.gone.length) { for (const a of D.gone) S.dropDoll(a); D.gone = []; }
       D.wild.frame(dt, turning);
       for (const id in S.carts) {
@@ -4118,6 +4303,7 @@ CI.params = {
         }
         a.scared = s > .05;
         show(a.shadow, !b && !a.hidden);
+        const g = a.way ? Math.round(M.wood.gloom(a.x, a.y) * 25) / 25 : 0; if (g !== (a.dim ?? 0)) { a.dim = g; a.el.setAttribute('opacity', 1 - g); a.shadow.setAttribute('opacity', 1 - g); }
         if (a.glance && (D.clock > a.glance.until || a.stride || b)) a.glance = null;
         a.face += near(a.face, a.glance?.to ? angle([a.x, a.y], a.glance.to) : a.want ?? a.face) * Math.min(1, dt * 8);
         a.up += ((a.glance?.up ? 1 : a.lookUp) - a.up) * Math.min(1, dt * 5);
@@ -4372,7 +4558,7 @@ CI.params = {
   const $ = id => document.getElementById(id), V = CI.view, E = CI.engine, P = CI.params;
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const M = CI.map, { sea, forest, mine } = M.villages, mid = (a, b, u) => a.map((v, i) => v + (b[i] - v) * u);
-  const PLACE = [['海村', ...sea.c], ['林村', ...forest.c], ['礦村', ...mine.c], ['通往外地的路', ...mid([0, 0], M.ROAD[2], .6)],
+  const PLACE = [['海村', ...sea.c], ['林村', ...forest.c], ['礦村', ...mine.c], ['黑森林', ...M.wood.mouth],
     ['市集與神廟', 0, 0], ['海村的漁獵場', ...sea.ground.c], ['林村的漁獵場', ...forest.ground.c], ['礦村的漁獵場', ...mine.ground.c],
     ['海上', ...M.works.sea.c], ['森林', ...M.works.forest.c], ['礦山', ...M.works.mine.c]];
   const SPOT = [...[sea, forest, mine].map(v => v.near([5, -14])), PLACE[3].slice(1)];
@@ -4446,7 +4632,7 @@ CI.params = {
   let news = 0;
   let hinted = 0;
   const say = text => { const t = text ?? (news > 0 ? null : HINT[learned] ?? ''); if (t === null) return; if ($('hint').textContent !== t) hinted = 0; $('hint').textContent = t; $('hint').hidden = !t; };
-  const EDITION = 'v1.4.0';
+  const EDITION = 'v1.4.1';
   $('edition').textContent = EDITION;
   function corner(dt) {
     const far = V.z < V.MIN * 1.35; hinted = far && !news ? hinted + dt : 0;
@@ -4616,7 +4802,7 @@ CI.params = {
       trail(v);
     }
     if (voices.length > 1) { const [p, q] = voices; if (crash([...p.box, p.half * 2, p.tall], [...q.box, q.half * 2, q.tall]) && !(must(p) && must(q))) rise(must(p) ? q : p); }
-    if (V.tier === 'far' || D.block || D.omen.showing || asked || !$('ask').hidden || D.rate > P.daySeconds || S.dolls.some(a => a.solo && !a.hidden && !a.off) || (pause -= dt) > 0 || voices.length > 1) return;
+    if (V.tier === 'far' || D.block || D.omen.showing || D.woods.t !== null || asked || !$('ask').hidden || D.rate > P.daySeconds || S.dolls.some(a => a.solo && !a.hidden && !a.off) || (pause -= dt) > 0 || voices.length > 1) return;
     const said = VO.murmur(D.mind, S.dolls.filter(inView).map(D.hear).filter(Boolean));
     if (said) speak(S.dolls.find(a => a.id === said.c.me), said.line, said.c);
     pause = !said ? 3 : said.line.reply ?? VO.gap() + (said.c.hour === 'deep' && !said.c.party ? 6 : 0);
@@ -4743,7 +4929,7 @@ CI.params = {
     if (!b) {
       if (!world.era.ready || D.block || S.lit || turn || !$('ask').hidden) return;
       const at = !!recap || speed > 1;
-      if (!at && !(D.sky >= .44 && D.sky < .6 && !D.target)) return;
+      if (!at && !(D.sky >= .425 && D.sky < .6 && !D.target)) return;
       const c = D.lastCall(recap ? 'back' : 'last', at); if (!c) return;
       tell1(recap ? `${TOWN[c.v]}最後一位老人在神廟前等你` : `${TOWN[c.v]}最後一位老人要走了`); return;
     }
