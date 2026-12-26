@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#5c4030">
-<meta name="build" content="7b30002116f9">
+<meta name="build" content="718bf897a184">
 <style>
 :root{color-scheme:dark;--safe:env(safe-area-inset-bottom)}
 *{box-sizing:border-box;min-width:0}
@@ -156,6 +156,7 @@ CI.params = {
     wear: .1,
     canDays: 2, canPrice: 1,
     price: { tool: 2.5, can: 1.5, furn: 16 },
+    setDays: 240, setOld: 120,
     level: 2,
     oldGold: 10, oldPeople: 4,
   },
@@ -619,7 +620,8 @@ CI.params = {
   }
 
   const S = P.shop, toolage = w => w.villages.mine.shop;
-  const bare = v => v.houses.map((h, i) => h.level >= S.level && !h.set ? i : -1).filter(i => i >= 0);
+  const worn = h => !!h.set && h.left <= S.setOld, broke = h => !h.set && h.left === 0;
+  const bare = v => v.houses.map((h, i) => h.level >= S.level && (!h.set || worn(h)) ? i : -1).filter(i => i >= 0);
   const kit = (w, v) => !v.shop || !toolage(w) || v.id === 'mine' ? 0 : S[MAKES[v.id]].tool * S[MAKES[v.id]].day;
   function craft(w, v, spec, more) {
     const g = MAKES[v.id], o = S[g], st = v.stock, was = v.today.need ?? use(w, v), t = { made: 0, stop: null, busy: 0 };
@@ -634,7 +636,8 @@ CI.params = {
   }
   function tidy(w, v, tool, emit) {
     const x = Math.min(Math.max(0, v.stock.tool - kit(w, v)), tool); v.today.notool = x < tool - 1e-6; v.stock.tool -= x;
-    for (const i of bare(v)) if (v.stock.furn >= 1 - 1e-9) { v.stock.furn--; v.houses[i].set = true; emit('house-furnished', null, { village: v.id, house: i }); }
+    v.houses.forEach((h, i) => { if (h.set && --h.left <= 0) { Object.assign(h, { set: false, left: 0 }); emit('furniture-broken', null, { village: v.id, house: i }); } });
+    for (const i of bare(v)) if (v.stock.furn >= 1 - 1e-9) { const h = v.houses[i], was = h.set ? 'worn' : broke(h) ? 'broken' : null; v.stock.furn--; Object.assign(h, { set: true, left: S.setDays }); emit('house-furnished', null, { village: v.id, house: i, was }); }
   }
 
   function settle(w, emit) {
@@ -752,7 +755,7 @@ CI.params = {
       for (const g of ['wood', 'ore']) v.stock[g] -= Math.max(0, v.stock[g] - P.pileCap) * P.pileRot;
       for (const g of GOODS) v.gift[g] = Math.min(v.gift[g], Math.max(0, v.stock[g] - P.keepDays * nd[g]));
       for (const p of v.people) if (p.daysHere < 99) p.daysHere++;
-      v.goodDays = v.stock.fish >= P.okFood * n ? v.goodDays + 1 : 0;
+      v.goodDays = v.stock.fish >= P.okFood * n - 1e-9 ? v.goodDays + 1 : 0;
       if ((hungry || cold) && !v.badDays) { v.badCause = cold ? winter.id : w.blame.fish?.cause ?? w.glut[OWN[v.id]]?.cause ?? null; emit(cold ? 'cold-began' : 'hunger-began', v.badCause, { village: v.id }); }
       v.badDays = hungry || cold ? v.badDays + 1 : 0;
     }
@@ -815,6 +818,7 @@ CI.params = {
     w.offer = { ...none(), ...w.offer }; w.sold = { ...none(), ...w.sold };
     for (const v of Object.values(w.villages)) {
       while (v.houses.length > P.maxHouses) { v.houses.splice(v.houses.findIndex(h => h.level === Math.min(...v.houses.map(h => h.level))), 1); v.project = null; }
+      for (const h of v.houses) if (h.set && !(h.left > 0)) h.left = S.setDays;
       const t = v.today ?? {}; v.today = { ...calmDay(), ...t, bought: { ...none(), ...t.bought }, short: { ...none(), ...t.short } }; if (v.today.need) v.today.need.tool ??= 0;
     }
   }
@@ -893,7 +897,7 @@ CI.params = {
   }
   const stepDay = world => stepTime(world, (world.day + 1) * DAY - world.time);
 
-  CI.engine = { foretell, OMENS, believes, dread, heeds, guess, passed, vowed, prepared, kept, chill, createWorld, target, canPlace, KINDS, DROPS, over, gloom, laid, use, adopt, faceOf, applyMiracle, stepTime, stepDay, turnEra, carve, touched, doom, elder, elders, eraDay, leaver, jobs, beds, sets, most, home, kit, toolage, VID, GOODS, OWN, WARES, MAKES, MAKER };
+  CI.engine = { foretell, OMENS, believes, dread, heeds, guess, passed, vowed, prepared, kept, chill, createWorld, target, canPlace, KINDS, DROPS, over, gloom, laid, use, adopt, faceOf, applyMiracle, stepTime, stepDay, turnEra, carve, touched, doom, elder, elders, eraDay, leaver, jobs, beds, sets, worn, broke, most, home, kit, toolage, VID, GOODS, OWN, WARES, MAKES, MAKER };
 })();
 </script>
 <script>
@@ -2000,13 +2004,26 @@ CI.params = {
     constructor(layer, x, y, z, color, drift, n = 4) { super(layer, x, y); this.z = z; this.drift = drift; this.bits = [...Array(n)].map((_, i) => ({ ph: i / n, e: el('circle', { r: 2, fill: color, opacity: 0 }, this.el) })); }
     blow(t, k) { for (const b of this.bits) { const q = (t * .22 + b.ph) % 1; set(b.e, 'transform', `translate(${f1(this.drift * q + Math.sin(q * 5 + b.ph * 6) * 1.4)} ${f1(-q * 24)}) scale(${(.8 + q * 1.3).toFixed(2)})`); set(b.e, 'opacity', (k * .7 * Math.min(1, q * 6) * (1 - q)).toFixed(2)); } }
   }
-  function annex(v, level, s, look, snow) {
-    const W = 7.4, D = 11.5, hw = (level === 3 ? 15.6 : 17) / 2, wall = look === 'empty' ? '#b5aea3' : WALL[v], x0 = s * hw, x1 = s * (hw + W), a = -D / 2, b = D / 2, z0 = level === 3 ? 5.2 : 6, z1 = level === 3 ? 8 : 10.4, e = .9;
-    const F = outward([{ p: [[x1, a, 0], [x1, b, 0], [x1, b, z0], [x1, a, z0]], c: wall }, { p: [[x0, a, 0], [x1, a, 0], [x1, a, z0], [x0, a, z1]], c: wall }, { p: [[x0, b, 0], [x1, b, 0], [x1, b, z0], [x0, b, z1]], c: wall }, { p: [[x0, a - e, z1 + .5], [x1 + s * e, a - e, z0 + .2], [x1 + s * e, b + e, z0 + .2], [x0, b + e, z1 + .5]], c: snow ? '#f2f5f5' : look === 'empty' ? '#9d968b' : C[v], rmix: look === 'faded' && !snow ? .62 : undefined }]);
-    if (look === 'faded' && !snow) F.at(-1).mix = .62;
-    const pane = (p, n) => ({ p, c: C.window, n, pane: true });
+  function annex(v, level, s, look, snow, state) {
+    const worn = state === 'worn', broken = state === 'broken', old = worn || broken, gray = look === 'empty';
+    const W = 7.4, D = 11.5, hw = (level === 3 ? 15.6 : 17) / 2, wall = broken ? '#8f7f6c' : worn ? '#ddd2bb' : gray ? '#b5aea3' : WALL[v], x0 = s * hw, x1 = s * (hw + W), a = -D / 2, b = D / 2, z0 = level === 3 ? 5.2 : 6, z1 = level === 3 ? 8 : 10.4, e = .9, g = old ? 2.4 : e;
+    const F = outward([{ p: [[x1, a, 0], [x1, b, 0], [x1, b, z0], [x1, a, z0]], c: wall }, { p: [[x0, a, 0], [x1, a, 0], [x1, a, z0], [x0, a, z1]], c: wall }, { p: [[x0, b, 0], [x1, b, 0], [x1, b, z0], [x0, b, z1]], c: wall }, { p: [[x0, a - g, z1 + .5], [x1 + s * e, a - g, z0 + .2], [x1 + s * e, b + g, z0 + .2], [x0, b + g, z1 + .5]], c: snow ? '#f2f5f5' : broken ? '#6b5848' : worn ? '#ecdcb0' : gray ? '#9d968b' : C[v] }]);
+    if (look === 'faded' && !snow && !old) F.at(-1).mix = .62;
+    const top = F.at(-1).n, pane = (p, n) => ({ p, c: broken ? '#3d322a' : C.window, n, pane: true });
     F.push(pane([[x1 + s * .05, -1.9, 1.9], [x1 + s * .05, 1.9, 1.9], [x1 + s * .05, 1.9, 4.6], [x1 + s * .05, -1.9, 4.6]], [s, 0, 0]));
     for (const [y, n] of [[a - .05, -1], [b + .05, 1]]) F.push(pane([[x0 + s * 2.4, y, 2], [x0 + s * 5.2, y, 2], [x0 + s * 5.2, y, 4.8], [x0 + s * 2.4, y, 4.8]], [0, n, 0]));
+    const slab = (at, [p, q], [r, u], w, c, n) => { const m = Math.hypot(r - p, u - q), i = -(u - q) / m * w / 2, k = (r - p) / m * w / 2; F.push({ p: [at(p + i, q + k), at(r + i, u + k), at(r - i, u - k), at(p - i, q - k)], c, n, mix: 0 }); };
+    const roof = (t, y) => [x0 + s * t, y, z1 + .75 + (z0 - z1 - .3) * t / (W + e)];
+    if (worn) for (const [t, y, w, l] of [[2.2, 2.6, .9, 5.6], [4.4, -3.6, .9, 6.4], [6.7, 4.2, .9, 4.4], [6.7, -1.6, .9, 2.2]]) slab(roof, [t, y - l / 2], [t, y + l / 2], w, '#7d6146', top);
+    if (broken) {
+      const board = '#f0cf94';
+      slab(roof, [1, a - 1], [W - .2, b + 1], 1.8, board, top); slab(roof, [1, b + 1], [W - .2, a - 1], 1.8, board, top);
+      const out = (y, z) => [x1 + s * .1, y, z]; slab(out, [-4.4, 1.2], [4.4, z0 - 1.2], 1.3, board, [s, 0, 0]); slab(out, [-4.4, z0 - 1.2], [4.4, 1.2], 1.3, board, [s, 0, 0]);
+      for (const [y, n] of [[a - .1, -1], [b + .1, 1]]) {
+        slab((t, z) => [x0 + s * t, y, z], [1.2, 2.6], [6, 4.2], 1.3, board, [0, n, 0]);
+        for (const [t, w, h] of [[W - 1, 1.4, z0 + 3], [W - 3.2, 1.3, z0 + 1.2]]) { const o = y + n * 3, X = q => x0 + s * (t + q); F.push({ p: [[X(-w / 2), o, 0], [X(w / 2), o, 0], [X(w / 2 + .8), y + n * .3, h], [X(-w / 2 + .8), y + n * .3, h]], c: board, n: [0, n * .95, .3], mix: 0 }); }
+      }
+    }
     return { faces: F, off: s * (hw + W / 2), w: W, d: D };
   }
   class Beside extends Solid {
@@ -2403,14 +2420,14 @@ CI.params = {
         if (cold !== !!S.fire[v].lit) S.chill(v, cold);
         const a = world.villages[v], n = a.people.length, lived = Math.min(a.houses.length, Math.ceil(n / CI.params.bedsPerHouse)), dull = a.unpaid >= CI.params.fadeDays;
         a.houses.forEach((h, i) => {
-          const kitted = h.set && !S.carrying[v]?.has(i), key = `${h.level}${i >= lived ? 'empty' : (dull || S.mending[v]?.has(i)) && h.level > 1 ? 'faded' : 'fine'}${cold ? '*' : ''}`, full = key + (kitted ? '+' : ''), old = homes[v + i];
+          const wing = S.carrying[v]?.has(i) ? S.carrying[v].get(i) : h.set ? CI.engine.worn(h) ? 'worn' : 'new' : CI.engine.broke(h) ? 'broken' : null, key = `${h.level}${i >= lived ? 'empty' : (dull || S.mending[v]?.has(i)) && h.level > 1 ? 'faded' : 'fine'}${cold ? '*' : ''}`, full = key + (wing ?? ''), old = homes[v + i];
           if (old?.key === full) return;
           if (old) { S.drop(old); if (old.side) S.drop(old.side); }
           const [x, y] = M.villages[v].lots[i], { faces, height } = house(v, h.level, key.slice(1).replace('*', ''), x, y, cold);
           const p = homes[v + i] = put(new Solid(S.pieces, x, y, faces, i < lived ? glow[v] : null));
           p.shade = cast(x, y, 17, 15, height); p.key = full;
           if (S.ready) S.fresh(p);
-          if (kitted) { const { faces, off, w, d } = annex(v, h.level, M.annex(v, i), key.slice(1).replace('*', ''), cold); p.side = put(new Beside(S.pieces, x, y, faces, i < lived ? glow[v] : null, off)); p.side.shade = cast(x + off, y, w, d, 6); if (S.ready) S.fresh(p.side); }
+          if (wing) { const look = key.slice(1).replace('*', ''), { faces, off, w, d } = annex(v, h.level, M.annex(v, i), look, cold, wing); p.side = put(new Beside(S.pieces, x, y, faces, i < lived && wing !== 'broken' ? glow[v] : null, off)); p.side.shade = cast(x + off, y, w, d, 6); if (S.ready) S.fresh(p.side); }
         });
         S.lights[v] = Math.ceil(Math.min(lived, a.houses.length) * a.today.heat - .15); S.lamps(v, a.houses.length);
         const use = CI.engine.use(world, a);
@@ -3269,7 +3286,7 @@ CI.params = {
     function bunk(a) {
       const v = vil(a), h = HOME[a.village], bed = CI.engine.beds(v), out = CI.engine.jobs(v).filter((j, i) => (j.stage === 'guest' || i >= bed) && !dolls.get(j.id)?.way), k = out.findIndex(j => j.id === a.id);
       if (k >= 0) { const at = h.tents[Math.min(h.tents.length - 1, Math.floor(k / P.bedsPerHouse))]; return { tent: true, at, door: [at[0] - 9, at[1]], z: 10 }; }
-      const i = Math.max(0, Math.min(v.houses.length - 1, CI.engine.home(v, a.n))), at = h.lots[i], wing = v.houses[i].set ? M.annex(a.village, i) : 0;
+      const i = Math.max(0, Math.min(v.houses.length - 1, CI.engine.home(v, a.n))), at = h.lots[i], wing = v.houses[i].set || CI.engine.broke(v.houses[i]) ? M.annex(a.village, i) : 0;
       const dx = Math.abs(at[0]) > Math.abs(at[1]) ? [-Math.sign(at[0]), 0] : [0, -Math.sign(at[1])], y = yard(a.village);
       const sides = [dx, [dx[1], dx[0]], [-dx[1], -dx[0]], [-dx[0], -dx[1]]].filter(([p]) => !wing || p !== wing).map(([p, q]) => [at[0] + p * 13, at[1] + q * 13]), door = sides.find(p => { const l = M.local(a.village, p); return y.free(l, l) && y.nodes.some(n => y.free(l, n)); }) ?? sides[0];
       return { house: i, at, door, z: [13, 17, 24, 30][v.houses[i].level] };
@@ -3373,7 +3390,7 @@ CI.params = {
 
     const yards = {};
     function yard(v) {
-      const w = D.world.villages[v], n = `${w.houses.length}${w.shop}${w.houses.map(h => +!!h.set).join('')}`; if (yards[v]?.n === n) return yards[v];
+      const w = D.world.villages[v], n = `${w.houses.length}${w.shop}${w.houses.map(h => +(h.set || CI.engine.broke(h))).join('')}`; if (yards[v]?.n === n) return yards[v];
       const g = plot(v), tents = HOME[v].tents.map(g.loc), { off } = g;
       const d = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]), wide = (p, q, h, r) => off(p, q, h) >= Math.min(r, d(p, h) - .1, d(q, h) - .1);
       const free = (p, q) => g.lots.every(h => wide(p, q, h, 11.9)) && wide(p, q, [0, 0], 9) && wide(p, q, g.store, 13) && g.wings.every(h => wide(p, q, h, 7)) && (!g.shop || wide(p, q, g.shop, 17)) && tents.every(h => wide(p, q, h, 8)) && [.33, .67].every(u => g.dry([p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u]));
@@ -3398,7 +3415,7 @@ CI.params = {
     }
     function plot(v) {
       const H = HOME[v], loc = p => M.local(v, p), lots = D.world.villages[v].houses.map((_, k) => loc(H.lots[k])), store = loc(M.store(v)), shop = D.world.villages[v].shop && loc(M.shop(v));
-      const wings = D.world.villages[v].houses.flatMap((h, k) => h.set ? [loc([H.lots[k][0] + M.annex(v, k) * 12.4, H.lots[k][1]])] : []);
+      const wings = D.world.villages[v].houses.flatMap((h, k) => h.set || CI.engine.broke(h) ? [loc([H.lots[k][0] + M.annex(v, k) * 12.4, H.lots[k][1]])] : []);
       const off = (p, q, [a, b]) => { const c = q[0] - p[0], d = q[1] - p[1], l = c * c + d * d, u = l ? Math.max(0, Math.min(1, ((a - p[0]) * c + (b - p[1]) * d) / l)) : 0; return Math.hypot(a - p[0] - c * u, b - p[1] - d * u); };
       const dry = p => { const [a, b] = H.near(p); return !M.isSea(a, b) && Math.max(Math.abs(a), Math.abs(b)) < HALF - 6 && !M.mountains.some(([c, d, base]) => Math.hypot(a - c, b - d) < base * .6) && !M.trees.some(([c, d]) => Math.hypot(a - c, b - d) < 7); };
       const corners = [...lots.flatMap(([a, b]) => [[17, 0], [-17, 0], [0, 17], [0, -17]].map(([c, d]) => [a + c, b + d])), [13, 13], [13, -13], [-13, -13], [-13, 6], loc(M.exit(v)), ...(shop ? [[20, 0], [-20, 0], [0, 20], [0, -20]].map(([c, d]) => [shop[0] + c, shop[1] + d]) : [])];
@@ -3519,9 +3536,9 @@ CI.params = {
 
     D.lift = {};
     const settle = (v, f) => { if (f.box) S.drop(f.box); S.carrying[v]?.delete(f.i); if (!S.carrying[v]?.size) S.carrying[v] = null; if (D.lift[v] === f) D.lift[v] = null; S.show(D.world); };
-    function furnish(v, i) {
+    function furnish(v, i, was) {
       if (!calmly(v) || S.carrying[v]) return;
-      S.carrying[v] = new Set([i]); D.lift[v] = { v, i, left: 240, hands: [], box: null };
+      S.carrying[v] = new Map([[i, was]]); D.lift[v] = { v, i, left: 240, hands: [], box: null };
     }
     function* bear(a, f, h) {
       const on = () => D.lift[f.v] === f;
@@ -4386,7 +4403,7 @@ CI.params = {
           const b = v === 'sea' && S.boats.find(b => state(b).crewed && state(b).mast !== 'broken'); if (b) b.mend = true;
         }
       }
-      for (const e of events) if (e.type === 'house-furnished') furnish(e.village, e.house);
+      for (const e of events) if (e.type === 'house-furnished') furnish(e.village, e.house, e.was);
       D.sync(world, Object.fromEntries(events.filter(e => e.type === 'elder-left').map(e => [e.person, e.heir])));
       const began = events.find(e => e.type === 'storm-began' || e.type === 'storm-extended');
       if (began) {
@@ -4411,7 +4428,8 @@ CI.params = {
         if (e.type === 'boat-launched' && e.boat === 0) D.tell?.('海村要開出第一艘船了', 'boat');
         if (e.type === 'cart-added') D.tell?.(`${NAME[e.village]}有了貨車，開始去市集買賣`, 'cart');
         if (e.type === 'shop-built') D.tell?.(`${NAME[e.village]}蓋好工坊，${{ mine: '用礦石打工具', sea: '把吃不完的魚做成罐頭', forest: '用木材做家具' }[e.village]}`, `shop-${e.village}`);
-        if (e.type === 'house-furnished') D.tell?.(`${NAME[e.village]}有一間屋子搬進家具，住得下三個人了`, 'furnish');
+        if (e.type === 'house-furnished') D.tell?.(`${NAME[e.village]}有一間屋子${e.was === 'worn' ? '換了新家具' : e.was ? '換上新家具，又住得下三個人了' : '搬進家具，住得下三個人了'}`, `furnish-${e.was ?? 'new'}`);
+        if (e.type === 'furniture-broken') D.tell?.(`${NAME[e.village]}有一間屋子的家具壞了，只住得下兩個人`, 'furnish-end');
         if (e.type === 'temple-changed' && e.grew) D.tell?.(e.part === 'bloom' ? '有人帶花去神廟，子民敬愛你' : `神廟上的神像${e.level > 1 ? '又變高了' : '立起來了'}，子民敬畏你`, `${e.part}${e.level}`);
         if (e.type === 'elder-left' && !e.last && !fast()) D.tell?.(`${NAME[e.village]}有位老人今天最後一天上工，明天由孩子接手`, 'elder');
         if (e.type === 'era-turned') D.tell?.('上一代都走了，新的一代開始了');
@@ -4882,7 +4900,7 @@ CI.params = {
   let news = 0;
   let hinted = 0;
   const say = text => { const t = text ?? (news > 0 ? null : HINT[learned] ?? ''); if (t === null) return; if ($('hint').textContent !== t) hinted = 0; $('hint').textContent = t; $('hint').hidden = !t; };
-  const EDITION = 'v1.5.0';
+  const EDITION = 'v1.5.1';
   $('edition').textContent = EDITION;
   function corner(dt) {
     const far = V.z < V.MIN * 1.35; hinted = far && !news ? hinted + dt : 0;
@@ -4957,7 +4975,7 @@ CI.params = {
   const MAKING = { mine: '打工具', sea: '做罐頭', forest: '做家具' };
   function crafts(v, w) {
     const a = w.villages[v], s = a.stock, t = a.today; if (!E.toolage(w) && !a.shop) return '';
-    const room = E.sets(a), some = [`工具 ${t.notool ? '不夠用' : `${Math.round(s.tool)} 件`}`, s.can >= .5 ? `罐頭 ${Math.round(s.can)} 份` : '', room ? `家具 ${room} 套` : ''].filter(Boolean).join('，');
+    const room = E.sets(a), old = a.houses.filter(E.worn).length, end = a.houses.filter(E.broke).length, some = [`工具 ${t.notool ? '不夠用' : `${Math.round(s.tool)} 件`}`, s.can >= .5 ? `罐頭 ${Math.round(s.can)} 份` : '', room || end ? `家具 ${room} 套${old || end ? `（${[old && `${old} 套舊了`, end && `另有 ${end} 套壞了`].filter(Boolean).join('，')}）` : ''}` : ''].filter(Boolean).join('，');
     return `\n${E.toolage(w) ? some : ''}${a.shop ? `${E.toolage(w) ? '\n' : ''}工坊：${t.made > .05 ? `今天${MAKING[v]}` : t.stop === 'tool' ? '缺工具，停工' : t.stop === 'raw' ? '缺料，停工' : '貨夠了，今天不開工'}` : ''}`;
   }
   const STORY = { storm: '你那場風浪', winter: '你那場寒冬', warm: '你給的晴暖', 'drop-fish': '你空投的魚', 'drop-wood': '你空投的木材', 'drop-ore': '你空投的礦石', boat: '村裡的船出海', cart: '村裡的貨車上路', came: '有人搬來住', house: '新屋落成' };
