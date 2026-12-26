@@ -40,6 +40,7 @@ header{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:max-
 @keyframes dim{to{opacity:0}}
 @keyframes show{from{opacity:0}}
 #hint{margin:0;padding:10px 14px;border-radius:12px;background:#3d2a20e0;font-size:15px;line-height:1.35}
+#edition{margin:0;font-size:13px;line-height:1;color:#f6e6c8a6;text-shadow:0 1px 2px #1c100a99}
 #keys{margin-left:auto;flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:14px}
 #again{pointer-events:auto;min-height:44px;padding:0 14px;border:0;border-radius:12px;background:#3d2a20e0;color:#f6e6c8;font:inherit;font-size:15px;cursor:pointer;touch-action:none}
 #ask{position:absolute;inset:0;z-index:4;display:grid;place-items:center;padding:16px;background:#1c100a99}
@@ -90,7 +91,7 @@ header{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:max-
 <div id="press" hidden></div>
 <p id="tip" aria-live="polite" hidden></p>
 <div id="voices" aria-live="polite"><p class="voice" hidden><span></span></p><p class="voice" hidden><span></span></p></div>
-<footer><p id="hint"></p><div id="keys"><button id="again" type="button" hidden>重新開始</button><button id="zoom" type="button">拉近</button></div></footer>
+<footer><p id="hint"></p><p id="edition" hidden></p><div id="keys"><button id="again" type="button" hidden>重新開始</button><button id="zoom" type="button">拉近</button></div></footer>
 <div id="back" hidden><p id="back-time"></p><button id="back-ok" type="button"></button><div id="back-said" aria-live="polite"></div></div>
 </main>
 <div id="ask" role="dialog" aria-modal="true" aria-labelledby="ask-title" hidden><div><h2 id="ask-title"></h2><p id="ask-text"></p><div><button id="no" type="button"></button><button id="yes" type="button">重新開始</button></div></div></div>
@@ -4005,7 +4006,16 @@ CI.params = {
   HINT.push('點市集的攤子看買賣，點倉庫看庫存，點廣場看過得好不好，點神廟看子民怎麼想');
   let learned = 0, panFrom = null;
   let news = 0;
-  const say = text => { const t = text ?? (news > 0 ? null : HINT[learned] ?? ''); if (t === null) return; $('hint').textContent = t; $('hint').hidden = !t; };
+  let hinted = 0;
+  const say = text => { const t = text ?? (news > 0 ? null : HINT[learned] ?? ''); if (t === null) return; if ($('hint').textContent !== t) hinted = 0; $('hint').textContent = t; $('hint').hidden = !t; };
+  const EDITION = 'v1.3.1';
+  $('edition').textContent = EDITION;
+  function corner(dt) {
+    const far = V.z < V.MIN * 1.35; hinted = far && !news ? hinted + dt : 0;
+    const quiet = !$('hint').textContent || hinted > 9;
+    if ($('hint').hidden !== quiet) $('hint').hidden = quiet;
+    if ($('edition').hidden === (far && quiet)) $('edition').hidden = !(far && quiet);
+  }
   const told = new Set();
   const tell1 = (text, once) => { if (once) { if (told.has(once)) return; told.add(once); } news = 9; say(text); };
   const today = () => { const t = `第 ${(back?.day ?? world.day) + 1} 天`; $('day').hidden = !back && V.z >= V.MIN * 1.35; if ($('day').textContent !== t) $('day').textContent = t; };
@@ -4334,7 +4344,8 @@ CI.params = {
     if (world.day !== day) { settled(); lab?.dial(); today(); market(); save(); } else if (!back && (since += dt) > 10) save();
     if (asked && (until -= dt) <= 0) { asked = null; tell(); }
     if (r.events.length) D.on(r.events, world); else if (world.day !== day) D.sync(world);
-    if (news > 0 && (news -= dt) <= 0) say();
+    if (news > 0 && (news -= dt) <= 0) { news = 0; say(); }
+    corner(dt);
     const turning = !!turn;
     if (turning) stepTurn(dt);
     const moved = cam.step(dt);
