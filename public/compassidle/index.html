@@ -9,6 +9,10 @@
 <meta property="og:title" content="CompassIdle">
 <meta property="og:description" content="你是旁觀的上帝。把神蹟降在三座木製小村上，看著後果自己擴散。">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M4 14 16 20V31L4 25Z' fill='%23c9a06a'/%3E%3Cpath d='M16 20 28 14V25L16 31Z' fill='%239c7345'/%3E%3Cpath d='M2 14 12 3 16 20.5 16 21Z' fill='%23c4523a'/%3E%3Cpath d='M12 3 21 1 30 14 16 21Z' fill='%23a03d29'/%3E%3Cpath d='M19.5 21.5 24.5 19V24.5L19.5 27Z' fill='%23ffd257'/%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#5c4030">
+<meta name="build" content="0bef2b25ce0e">
 <style>
 :root{color-scheme:dark;--safe:env(safe-area-inset-bottom)}
 *{box-sizing:border-box;min-width:0}
@@ -196,13 +200,17 @@ CI.params = {
     for (const b of w.boats) if (b.repairAt !== null) b.repairAt *= k;
     return w;
   };
+  let seen = null;
+  const passed = () => { try { const s = localStorage.getItem(KEY); return s !== null && s !== seen; } catch { return false; } };
   CI.store = {
+    passed,
     save(world, view, at = Date.now()) {
-      try { localStorage.setItem(KEY, JSON.stringify({ v: V, at, daySeconds: P.daySeconds, world, view })); return true; } catch { return false; }
+      if ((document.hidden || !document.hasFocus()) && passed()) return true;
+      try { const s = JSON.stringify({ v: V, at, daySeconds: P.daySeconds, world, view }); localStorage.setItem(KEY, s); seen = s; return true; } catch { return false; }
     },
     load() {
       try {
-        const s = JSON.parse(localStorage.getItem(KEY));
+        const s = JSON.parse(seen = localStorage.getItem(KEY));
         if (s?.v !== V || !s.world?.villages?.sea?.people || !(s.world.time >= 0)) return null;
         const old = CI.engine.adopt(s.world);
         return { world: s.daySeconds === P.daySeconds ? s.world : retime(s.world, P.daySeconds / s.daySeconds), view: { ...s.view, old }, away: Math.max(0, (Date.now() - s.at) / 1000) || 0 };
@@ -4008,7 +4016,7 @@ CI.params = {
   let news = 0;
   let hinted = 0;
   const say = text => { const t = text ?? (news > 0 ? null : HINT[learned] ?? ''); if (t === null) return; if ($('hint').textContent !== t) hinted = 0; $('hint').textContent = t; $('hint').hidden = !t; };
-  const EDITION = 'v1.3.1';
+  const EDITION = 'v1.3.2';
   $('edition').textContent = EDITION;
   function corner(dt) {
     const far = V.z < V.MIN * 1.35; hinted = far && !news ? hinted + dt : 0;
@@ -4226,7 +4234,14 @@ CI.params = {
     kept = ok;
   }
   addEventListener('pagehide', save);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) save(); else yieldTo(); });
+  addEventListener('focus', () => yieldTo());
+  function yieldTo() {
+    if (document.hidden || broken || !CI.store.passed()) return;
+    const old = CI.store.load(); if (!old) return;
+    lab?.home(); if (!$('ask').hidden) close();
+    back = null; wall = Date.now(); pickUp(old);
+  }
 
   const HOLD = 1.2, SPIN = 8, LEAST = P.awayLeast * P.daySeconds;
   let wall = Date.now();
@@ -4357,13 +4372,35 @@ CI.params = {
     if (turning) S.turn();
     if (!back) chatter(dt);
   }
-  const old = CI.store.load();
-  try { if (old?.away > LEAST) comeBack(old.away, old); else open(old?.world ?? E.createWorld(1), old?.view); } catch (e) { if (!old) throw e; open(E.createWorld(1)); }
-  save();
+  function pickUp(old) {
+    try { if (old?.away > LEAST) comeBack(old.away, old); else open(old?.world ?? E.createWorld(1), old?.view); } catch (e) { if (!old) throw e; open(E.createWorld(1)); }
+    save();
+  }
+  pickUp(CI.store.load());
   new ResizeObserver(size).observe($('stage'));
   CI.ready?.({ get S() { return S; }, get D() { return D; }, get voices() { return voices; }, set pause(v) { pause = v; }, speak, inView, cam, save, open, comeBack, get back() { return back; }, get recap() { return recap; }, sentence, stock, square, belief, get world() { return world; }, set world(w) { world = w; settled(); D.sync(w); lab?.dial(); }, get opened() { return opened; },
     get slow() { return slow; }, set slow(v) { slow = v; }, get speed() { return speed; }, set speed(v) { speed = v; }, get easy() { return easy; }, get after() { return after; }, cast, turnOver });
   requestAnimationFrame(frame);
+})();
+</script>
+<script>
+(() => {
+  const mine = document.querySelector('meta[name=build]')?.content, LEAST = CI.params.awayLeast * CI.params.daySeconds * 1000, TRIED = 'compassidle.tried';
+  const saved = () => !!localStorage.getItem('compassidle.game');
+  async function look(first) {
+    try {
+      const asked = Date.now(), r = await fetch(location.pathname, { cache: 'no-cache' }), page = await r.text();
+      if (!r.ok || !page.includes('<title>CompassIdle</title>')) return;
+      const now = page.match(/<meta name="build" content="(\w+)">/)?.[1] ?? '沒有記號';
+      if (!mine || now === mine || Date.now() - asked > 5000 || document.hidden || !first && !saved()) return;
+      const [what, when] = (sessionStorage.getItem(TRIED) ?? '').split(' ');
+      if (what === now && Date.now() - when < LEAST) return;
+      sessionStorage.setItem(TRIED, `${now} ${Date.now()}`); location.reload();
+    } catch {   }
+  }
+  let left = 0;
+  document.addEventListener('visibilitychange', () => { if (document.hidden) left = Date.now(); else if (left && Date.now() - left > LEAST) look(); });
+  look(true);
 })();
 </script>
 </body>
