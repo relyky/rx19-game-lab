@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#5c4030">
-<meta name="build" content="e0fb9ef79a3e">
+<meta name="build" content="cd4e957b4cae">
 <style>
 :root{color-scheme:dark;--safe:env(safe-area-inset-bottom)}
 *{box-sizing:border-box;min-width:0}
@@ -5202,7 +5202,7 @@ CI.params = {
         if (!teller) look(a, fire);
         const awe = burning && p.awe && p.awe > lag;
         a.lookUp = awe ? 1 : 0;
-        if (awe && !awed && p.glad) a.jump = 0;
+        if (awe && !awed && p.happy) a.jump = 0;
         awed = awe;
         if ((nod -= D.dt) < 0) { nod = teller ? rnd(.8, 1.6) : rnd(2, 5); a.nod = 0; }
         yield;
@@ -5259,7 +5259,7 @@ CI.params = {
       if (kind) {
         if (p.scene !== n || !p.mark) { p.scene = n; p.mark = (Math.floor(p.t / turn) * 2.2 + n * 2.6 + .8) % 6.28; }
         S.tale.draw(kind, v, !!p.tale.cause && kind !== 'left');
-        p.awe = p.tale.cause && kind !== 'left' && q > 4.4 && q < 8 ? q - 4.4 : 0; p.glad = GLAD.test(kind); p.fear = !p.small && GRIM.test(kind) && q > .8 && q < 3.6 ? 3.5 : 0;
+        p.awe = p.tale.cause && kind !== 'left' && q > 4.4 && q < 8 ? q - 4.4 : 0; p.happy = GLAD.test(kind); p.fear = !p.small && GRIM.test(kind) && q > .8 && q < 3.6 ? 3.5 : 0;
       } else { p.scene = -1; p.awe = p.fear = 0; if (o > 0) S.tale.draw(p.joy, v, false); }
       const e = Math.max(0, o) * (p.small ? Math.max(D.night, .85) : D.night), [X, Y] = V.project(b.x, b.y);
       S.tale.fade(Math.round(e * 50) / 50);
@@ -5478,6 +5478,7 @@ CI.params = {
       for (const b of S.boats) if (state(b).mast !== 'whole') b.setMast(state(b).mast);
       if (fest?.on && D.sky > CALL && D.sky < hoursOf(fest.on).end && !spoiled(fest.on.host)) {
         const { dance, joy = dance ? 'house' : null, from = null, ...on } = fest.on;
+        if (on.small && typeof on.glad !== 'string') { const e = D.world.villages[on.host]?.ember; on.glad = e && e.kind !== 'chat' ? e.kind : null; }
         D.party = { ...on, joy, from, beat: null, over: false, back: true }; guestsOf(D.party);
         if (D.sky > hoursOf(D.party).light) for (const a of S.dolls) if (a.village === D.party.host && a.job !== 'cart') { [a.x, a.y] = D.party.small ? nook(a.village, a.n, D.party.total) : spotAt(a.village, a.n, D.party.total, 0); play(a, live(a)); }
       }
@@ -6086,7 +6087,7 @@ CI.params = {
   let news = 0;
   let hinted = 0;
   const say = text => { const t = text ?? (news > 0 ? null : HINT[learned] ?? ''); if (t === null) return; if ($('hint').textContent !== t) hinted = 0; $('hint').textContent = t; $('hint').hidden = !t; };
-  const EDITION = 'v1.6.2';
+  const EDITION = 'v1.6.3';
   $('edition').textContent = EDITION;
   function corner(dt) {
     const far = V.z < V.MIN * 1.35; hinted = far && !news ? hinted + dt : 0;
@@ -6181,7 +6182,7 @@ CI.params = {
   const STORY = { storm: '你那場風浪', winter: '你那場寒冬', frost: '你凍了黑森林', tiger: '黑森林的老虎', warm: '你給的晴暖', 'drop-fish': '你空投的魚', 'drop-wood': '你空投的木材', 'drop-ore': '你空投的礦石', boat: '村裡的船出海', cart: '村裡的貨車上路', came: '有人搬來住', house: '新屋落成' };
   const CHEER = { house: '新屋落成', raise: '房屋翻新', furn: '換了新家具', came: '有新人加入' }, LACK = { few: '人太少，圍不成大圈', wood: '柴不夠請鄰村', meal: '存糧不夠請鄰村' };
   const about = f => { const joy = f.cheer ?? f.joy; return `先講${STORY[f.tale.kind]}，再跳舞${joy ? `慶祝${CHEER[joy]}` : ''}`; };
-  const cosy = (glad, why) => glad ? `${CHEER[glad]}，${LACK[why] ?? '柴不夠請鄰村'}，自己村裡聚一聚` : '村裡的人圍著小火聊天';
+  const cosy = (glad, why) => CHEER[glad] ? `${CHEER[glad]}，${LACK[why] ?? '柴不夠請鄰村'}，自己村裡聚一聚` : '村裡的人圍著小火聊天';
   function square(v, w = world) {
     const a = w.villages[v], p = D.party, g = E.gloom(w, a), on = p && !p.over && p.host === v, f = a.feast, e = a.ember, next = !on && !p && D.sky < CI.hours.CALL && CI.hours.waiting(w, v, D.seen), ago = d => `${Math.max(1, w.day - d)} 天前`;
     const now = on ? p.small ? `今晚小聚會：${cosy(p.glad, p.why)}${p.scene >= 0 ? `，在講${STORY[p.tale.kind]}` : ''}` : p.beat != null ? `今晚有營火，正在跳舞${p.joy ? `慶祝${CHEER[p.joy]}` : ''}` : `今晚有營火，在講${STORY[p.tale.kind]}` : g ? { winter: '寒冬，圍著小火取暖', tiger: '老虎今天來過，不升火', storm: '海上有風浪，不升火' }[g]
