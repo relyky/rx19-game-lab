@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#5c4030">
-<meta name="build" content="c99b583f07bc">
+<meta name="build" content="e0fb9ef79a3e">
 <style>
 :root{color-scheme:dark;--safe:env(safe-area-inset-bottom)}
 *{box-sizing:border-box;min-width:0}
@@ -155,7 +155,7 @@ CI.params = {
     people: 8, cost: 20,
     tool: { raw: 2, tool: 0, day: 8, shelf: 6 }, can: { raw: 1, tool: .05, day: 12, shelf: 24 }, furn: { raw: 10, tool: 1, day: 1, shelf: 1 },
     wear: .1,
-    canDays: 2, canPrice: 1,
+    canPrice: 1,
     price: { tool: 3, can: 2, furn: 16 },
     setDays: 240, setOld: 120,
     level: 2,
@@ -191,14 +191,15 @@ CI.params = {
   deepFear: 20,
   blameEase: 1.1,
 
-  winterDays: 6, winterHeat: 8,
+  winterDays: 6, winterHeat: 4,
   freeze: .7,
   forage: .5, work: 2 / 3,
   warmDays: 6, harvest: 2,
 
   year: {
     term: 6, terms: 6,
-    gale: { term: 2, day: 1, food: 6, canPrice: 1.5, canOver: 1.25 }, store: { from: 1, wood: 6, fish: 3 },
+    gale: { term: 2, day: 1, food: 6 },
+    store: { from: 1, wood: 6, fish: 3 },
   },
   nap: { hungry: .5, nights: 6 },
 
@@ -210,7 +211,7 @@ CI.params = {
 
   frost: {
     out: 2, days: 6,
-    fed: 2.5,
+    fed: 1,
     heal: 6, rest: 6,
     eat: .3,
     pray: .5,
@@ -230,7 +231,6 @@ CI.params = {
   },
 
   omenDays: { eclipse: 3, rainbow: 6, star: 3 },
-  stash: { wood: 3 },
   starTrust: 1,
   brace: .3,
   vow: 20,
@@ -260,7 +260,7 @@ CI.params = {
   taleDays: 36,
 
   lure: .5,
-  zeal: 1.2, hoardDays: 4, fleeDays: 24,
+  zeal: 1.2, fleeDays: 24,
   firmDays: 6,
   echo: 1.5,
 };
@@ -409,11 +409,11 @@ CI.params = {
       const c = V.mine.near(SPA), R2 = Math.SQRT1_2, off = (x, y) => [c[0] + x, c[1] + y], rim = (q, k = 1, more = 0) => { const r = k / Math.hypot(Math.cos(q) / 21, Math.sin(q) / 25) * (1 + .05 * Math.sin(q * 3 + 1) + .035 * Math.sin(q * 5)) + more, a = Math.cos(q) * r, b = Math.sin(q) * r; return [-a * R2 + b * R2, -a * R2 - b * R2]; };
       return { c, rim, seats: 8, lane: LANE.map(V.mine.near), lamps: [[24, -31], [-27, 30]].map(([a, b]) => V.mine.near([SPA[0] + a, SPA[1] + b])), deck: off(5, 30), box: off(14, 34), payer: off(13, 45), edge: i => off(-6 + i % 4 * 5, 27), seat: i => off(...rim(i * 3 % 8 * Math.PI / 4 + .42, .8)) };
     })(),
-    toll: { c: V.mine.near([8, -112]), payer: { sea: V.mine.near([-8, -112]), forest: V.mine.near([9, -129]) }, goods: { sea: V.mine.near([-51, 27]), forest: V.mine.near([-48, 40]) } },
+    toll: { c: V.mine.near([8, -112]), payer: { sea: V.mine.near([-8, -112]), forest: V.mine.near([9, -129]) }, goods: { sea: V.mine.near([-51, 27]), forest: V.mine.near([-20, 73]) } },
     pile: v => V[v].near(PILE),
     basks: [-108, 86],
     blooms: v => v === 'woods' ? [[-40, 10], [-26, -34], [36, -14], [10, 40]].map(([a, b]) => [a - 108, b + 86]) : [[14, -46], [-8, 42], [14, 42], [-30, -46], [-12, -42], [-14, -88], [-26, -104], [-82, -72], [18, 96]].map(V[v].near),
-    cord: v => V[v].near([-20, 80]),
+    cord: v => V[v].near([-20, 86]), stack: v => V[v].near([-20, 73]), alley: v => V[v].near([-6, 21]),
     fire: v => V[v].c,
     pass: (v, b) => V[v].near([0, b]),
     exit: v => V[v].near([40, 0]),
@@ -501,13 +501,15 @@ CI.params = {
     for (const g in w.blame) if (!w.weather.some(s => s.kind === (g === 'fish' ? 'storm' : 'winter') && yours(s))) delete w.blame[g];
     for (const g in w.glut) if (!VID.some(v => w.villages[v].gift[g] > .5 + 1e-9)) delete w.glut[g];
   }
-  function hoardFor(w, v, day = w.day + 1) {
-    const c = cal(w, day); if (!c) return { fish: 0, wood: 0, can: 0 };
-    const S = Y().store, G = Y().gale, n = v.people.length, T = Y().term, last = Y().terms - 1, at = c.term * T + c.nth, blow = G ? G.term * T + G.day : 0;
+  function larder(w, v, day = w.day + 1) {
+    const c = cal(w, day), n = v.people.length, none = { can: 0, sub: 0, wood: 0, fish: 0, ore: 0 }; if (!c) return none;
+    const S = Y().store, G = Y().gale, T = Y().term, last = Y().terms - 1, at = c.term * T + c.nth, blow = G ? G.term * T + G.day : 0, end = blow + P.stormDays, K = P.keepDays;
     const part = c.term < S.from ? 0 : c.term === last ? (T - c.nth) / T : Math.min(1, (at - S.from * T + 1) / ((last - S.from) * T - 1));
-    const calm = !G?.food || at >= blow + P.stormDays ? 0 : G.food * n * (at < blow ? (at + 1) / blow : (blow + P.stormDays - at) / P.stormDays);
-    return { fish: S.fish * n * part + Math.max(0, calm - v.stock.can), wood: S.wood * n * P.heat * P.winterHeat * part, can: calm };
+    const calm = !G?.food || at >= end ? 0 : G.food * (at < blow ? (at + 1) / blow : (end - at) / P.stormDays), can = n * Math.max(Math.min(calm, K), K * part);
+    return { can, sub: w.villages?.sea.shop ? 0 : Math.max(0, can - v.stock.can), wood: S.wood * n * P.heat * P.winterHeat * part, fish: S.fish * n * part + Math.max(0, calm * n - v.stock.can), ore: 0 };
   }
+  const plain = (w, v, nd = use(w, v)) => ({ ...nd, wood: nd.wood - v.people.length * P.heat * (chill(w, v.id) - 1) });
+  function limit(w, v, nd, sub) { const d = plain(w, v, nd); return Object.fromEntries(GOODS.map(g => [g, nd[g] + P.keepDays * d[g] + (g === 'fish' ? sub : 0)])); }
 
   const firstEra = day => ({ n: 0, began: day, count: null, ready: false, deeds: [], legend: null, proof: null });
   const elder = (w, p) => p.gen === w.era.n, eraDay = w => w.day - w.era.began, aged = w => eraDay(w) >= P.oldDays;
@@ -627,7 +629,7 @@ CI.params = {
   const dice = (d, n) => { let x = Math.imul(d, 0x9E3779B1) >>> 0; x ^= x >>> 15; x = Math.imul(x, 0x85EBCA6B) >>> 0; x ^= x >>> 13; return (x >>> 0) % n; };
   const firstRaid = day => ({ next: Math.max(P.raid.first, day && day + 3 + dice(day, 6)), last: null, day: null, at: null, kept: false, force: 0 });
   function muster(w, V, v) {
-    const ready = u => (u.band ?? []).filter(b => b.arm && b.heal <= w.day), help = V.filter(u => u !== v && u.stock.fish >= P.frost.fed * u.people.length - 1e-9).sort((a, b) => b.stock.fish / b.people.length - a.stock.fish / a.people.length);
+    const ready = u => (u.band ?? []).filter(b => b.arm && b.heal <= w.day), help = V.filter(u => u !== v && u.stock.fish + u.stock.can >= P.frost.fed * u.people.length - 1e-9).sort((a, b) => b.stock.fish / b.people.length - a.stock.fish / a.people.length);
     return [v, ...help].filter(u => ready(u).length).slice(0, 3).map(u => ({ u, b: ready(u)[0] }));
   }
   function toll(w, come, day, { heal, rest }) {
@@ -801,15 +803,15 @@ CI.params = {
   const bare = v => v.houses.map((h, i) => h.level >= S.level && (!h.set || worn(h)) ? i : -1).filter(i => i >= 0);
   const kit = (w, v) => !v.shop || !toolage(w) || v.id === 'mine' ? 0 : S[MAKES[v.id]].tool * S[MAKES[v.id]].day;
   function fair(w, saved) {
-    const need = v => S.canDays * w.villages[v].people.length + saved[v].can, mine = need('sea');
-    return saved.sea.can ? Math.min(mine, sum(VID.map(v => w.villages[v].stock.can)) * mine / sum(VID.map(need))) : mine;
+    const n = v => w.villages[v].people.length, top = P.keepDays * n('sea');
+    return saved.sea.can ? Math.min(top, sum(VID.map(v => w.villages[v].stock.can)) * n('sea') / sum(VID.map(n))) : top;
   }
-  function craft(w, v, spec, more, aside) {
+  function craft(w, v, spec, more, tins) {
     const g = MAKES[v.id], o = S[g], st = v.stock, was = v.today.need ?? use(w, v), t = { made: 0, stop: null, busy: 0 };
     if (!v.shop || spec <= 0) return t;
     const n = v.people.length, day = o.day * Math.min(1, spec), own = OWN[v.id];
-    const want = g === 'tool' ? 3 * was.tool + o.shelf - st.tool : g === 'can' ? w.price.fish <= (aside.can ? Y().gale.canPrice : S.canPrice) || st.can < 0 ? S.canDays * n + aside.can + o.shelf - st.can : 0 : o.shelf + bare(v).length - st.furn;
-    const stuff = Math.max(0, st[own] + more - (g === 'tool' ? was.ore : 3 * (g === 'can' ? n : was.wood) + (g === 'can' ? 0 : aside[own]))) / o.raw, tools = o.tool ? st.tool / o.tool : Infinity;
+    const want = g === 'tool' ? 3 * was.tool + o.shelf - st.tool : g === 'can' ? tins || w.price.fish <= S.canPrice || st.can < 0 ? P.keepDays * n + o.shelf - st.can : 0 : o.shelf + bare(v).length - st.furn;
+    const stuff = Math.max(0, st[own] + more - (g === 'tool' ? was.ore : 3 * (g === 'can' ? n : was.wood))) / o.raw, tools = o.tool ? st.tool / o.tool : Infinity;
     const q = Math.max(0, Math.min(want, stuff, tools, day));
     if (want > 1e-6 && q < Math.min(want, day) - 1e-6) t.stop = tools <= stuff ? 'tool' : 'raw';
     st[own] -= q * o.raw; st.tool -= q * o.tool; st[g] += q;
@@ -835,11 +837,13 @@ CI.params = {
   }
   function soak(w, V, cap, away) {
     const S = P.biz.spa, m = w.villages.mine, got = { sea: 0, forest: 0, mine: 0 }; if (!m.spa || away(m)) return got;
-    const left = V.map(v => away(v) ? 0 : Math.max(0, Math.min(cap(v), Math.floor((v.gold - S.rich * v.people.length) / S.price + 1e-9))));
+    const left = V.map(v => away(v) || !stocked(v) ? 0 : Math.max(0, Math.min(cap(v), Math.floor((v.gold - S.rich * v.people.length) / S.price + 1e-9))));
     for (let i = w.day, free = S.seats; free && left.some(n => n > 0); i++) if (left[i % 3] > 0) { left[i % 3]--; got[VID[i % 3]]++; free--; }
     for (const v of V) { v.gold -= got[v.id] * S.price; m.gold += got[v.id] * S.price; }
     return got;
   }
+  const stocked = v => !v.full || v.full.fish && v.full.wood;
+  function count(w, v, nd) { const d = plain(w, v, nd), ok = g => v.stock[g] >= P.keepDays * d[g] - 1e-6; v.full = { fish: ok('fish'), wood: ok('wood') }; }
   const whim = (w, v, i, k) => dice(w.day * 977 + VID.indexOf(v.id) * 401 + i * 131 + k * 53, 1000) < P.biz.spa.whim * 1000;
   const strollers = (w, v) => { const n = v.people.length, free = n - v.today.dip.length - away(w, v); return fireTonight(w, v) ? 0 : Math.floor(v.people.filter((_, i) => whim(w, v, i, 2)).length * Math.max(0, free) / n + .5); };
   function skive(w, V) {
@@ -850,7 +854,7 @@ CI.params = {
 
   function settle(w, emit) {
     const day = ++w.day, V = VID.map(v => w.villages[v]), storm = find(w, 'storm', 'sea'), f = w.faith, tyrant = f.face === 'tyrant';
-    const saved = Object.fromEntries(V.map(v => [v.id, hoardFor(w, v, day)])), hoard = tyrant ? P.hoardDays : P.keepDays, lazy = P.lazy * f.dependence / 100;
+    const saved = Object.fromEntries(V.map(v => [v.id, larder(w, v, day)])), keeps = {}, lazy = P.lazy * f.dependence / 100;
     const offer = {}, want = {}, need = {}, had = {}, load = {};
     nibble(w, V, emit); prowl(w, V, emit); dare(w); const dips = skive(w, V);
     for (const v of V) {
@@ -860,14 +864,14 @@ CI.params = {
       const hauler = sum(carts.map(k => rest[k])), smith = v.id === 'mine' && w.tiger?.smith, spec = smith ? Math.max(0, sum(rest.filter((_, k) => !carts.includes(k))) - 1) : sum(rest.filter((_, k) => !carts.includes(k))), warm = find(w, 'warm', v.id) ? P.harvest : 1, reap = forage(w, v.id), iced = !!find(w, 'winter', v.id), lean = iced ? P.forage : 1, food = P.gatherFood * sum(mine) * warm * reap * lean;
       if (smith) w.tiger.smith = false;
       const found = mine.map(() => { const wood = random(w) < P.gatherWood * lean && reap === 1, ore = random(w) < P.gatherOre * lean && reap === 1; v.stock.wood += wood; v.stock.ore += ore; return wood ? ore ? 'both' : 'wood' : ore ? 'ore' : null; });
-      const crew = rest.filter((x, k) => x > 0 && !carts.includes(k)), hand = craft(w, v, spec, storm && v.id === 'sea' ? 0 : P.craft * Math.max(0, spec - 1) * (iced ? P.work : 1), saved[v.id]); let able = 1, more = 0;
+      const crew = rest.filter((x, k) => x > 0 && !carts.includes(k)), hand = craft(w, v, spec, storm && v.id === 'sea' ? 0 : P.craft * Math.max(0, spec - 1) * (iced ? P.work : 1), saved[v.id].can); let able = 1, more = 0;
       if (v.id === 'sea' && !storm) {
         const boat = k => w.boats[Math.floor(k / P.boatCrew)], lost = crew.map((x, k) => boat(k)?.mast === 'broken' ? x : 0), deep = crew.map((x, k) => w.bold && !lost[k] && !kept(w, Math.floor(k / P.boatCrew)) ? x : 0);
         able = 1 - sum(lost) / Math.max(1e-9, sum(crew)); more = P.deepCatch * sum(deep);
       }
       const toil = (spec * able + more / P.craft) * (spec ? Math.max(0, 1 - hand.busy / spec) : 0);
       const out = P.craft * toil * (warm * (tyrant ? P.zeal : 1) * (1 - lazy)) * (storm && v.id === 'sea' ? P.brace * (storm.ready ?? 0) : 1) * (iced ? P.work : 1);
-      const room = Math.max(0, P.storeCap + (own === 'fish' ? P.keepDays * n : 0) + (saved[v.id][own] ?? 0) - v.stock[own]), made = Math.min(out, room);
+      const room = Math.max(0, P.storeCap + (own === 'fish' ? P.keepDays * n : 0) + saved[v.id][own] - v.stock[own]), made = Math.min(out, room);
       v.stock.fish += food; v.stock[own] += made;
       if (v.id === 'mine') forge(w, v, emit);
       const upkeep = hold(v);
@@ -884,9 +888,7 @@ CI.params = {
         if (v.project) emit('work-began', null, { village: v.id, kind: v.project.kind, house: v.project.house });
       }
 
-      const keep = Object.fromEntries(GOODS.map(g => [g, hoard * nd[g]]));
-      for (const g of ['fish', 'wood']) keep[g] = snowy(w, day) ? Math.max(keep[g], saved[v.id][g]) : keep[g] + saved[v.id][g];
-      if (dread(w, v.id)) { const trust = v.people.filter((_, i) => heeds(w, v.id, i)).length; for (const g in P.stash) if (g !== own) keep[g] += P.stash[g] * trust; }
+      const keep = keeps[v.id] = limit(w, v, nd, saved[v.id].sub);
       load[v.id] = P.haul * hauler;
       offer[v.id] = Math.min(load[v.id], Math.max(0, v.stock[own] - keep[own])) * Math.min(1, (w.price[own] - P.priceMin) / (P.fullOffer - P.priceMin));
       const d = want[v.id] = {};
@@ -897,19 +899,19 @@ CI.params = {
       const makes = MAKES[v.id], spare = kit(w, v); if (makes !== 'tool') buy('tool', nd.tool + spare - v.stock.tool);
       v.today.rent = set(v, purse); purse -= v.today.rent;
       for (const g of GOODS) if (g !== own) {
-        if (g === 'fish' && saved[v.id].can && w.villages.sea.shop && w.price.can <= w.price.fish * Y().gale.canOver) buy('can', Math.min(saved[v.id].can - v.stock.can, Math.max(0, w.villages.sea.stock.can - fair(w, saved)) * n / sum(VID.map(u => u === 'sea' ? 0 : w.villages[u].people.length))));
-        const wish = Math.max(0, keep[g] + (g === 'fish' ? n : 0) - v.stock[g] - (g === 'fish' ? d.can : 0));
+        if (g === 'fish' && saved[v.id].can && w.villages.sea.shop) buy('can', Math.min(saved[v.id].can - v.stock.can, Math.max(0, w.villages.sea.stock.can - fair(w, saved)) * n / sum(VID.map(u => u === 'sea' ? 0 : w.villages[u].people.length))));
+        const wish = Math.max(0, keep[g] - v.stock[g] - (g === 'fish' ? d.can : 0));
         buy(g, wish - d[g]);
         v.today.poor[g] = d[g] < wish && v.stock[g] + d[g] < nd[g] - 1e-6;
       }
-      if (makes !== 'tool' && toolage(w)) buy('tool', hoard * nd.tool + spare + (makes === 'furn' && spare ? S.furn.tool * bare(v).length : 0) - v.stock.tool - d.tool);
+      if (makes !== 'tool' && toolage(w)) buy('tool', P.keepDays * nd.tool + spare + (makes === 'furn' && spare ? S.furn.tool * bare(v).length : 0) - v.stock.tool - d.tool);
       if (makes !== 'furn' && w.villages.forest.shop && bare(v).length) buy('furn', 1 - v.stock.furn);
       const build = ['wood', 'ore'].filter(g => g !== own && v.project?.[g] > 1e-9);
       build.forEach((g, j) => {
         const q = Math.min(Math.max(0, v.project[g] - Math.max(0, v.stock[g] - keep[g])), purse / (build.length - j) / w.price[g], P.buildBuy);
         d[g] += q; purse -= q * w.price[g];
       });
-      if (makes !== 'can' && w.villages.sea.shop) buy('can', S.canDays * n - v.stock.can - d.can);
+      if (makes !== 'can' && w.villages.sea.shop) buy('can', P.keepDays * n - v.stock.can - d.can);
       if (own !== 'wood' && (v.fete || idling(w, v))) buy('wood', v.fete ? Math.max(n * F.burn, party(w, v) * F.wood) : n * F.burn);
     }
 
@@ -932,6 +934,7 @@ CI.params = {
       if (p < 1.25 && w.price[g] >= 1.25) emit('price-high', w.blame[g]?.cause ?? null, { good: g });
       if (p > .8 && w.price[g] <= .8) emit('price-low', w.glut[g]?.cause ?? null, { good: g });
     });
+    for (const v of V) count(w, v, need[v.id]);
     trade(w, V, emit);
     for (const g in w.blame) if (!w.weather.some(s => s.kind === (g === 'fish' ? 'storm' : 'winter') && yours(s)) && w.price[g] <= w.blame[g].calm * P.blameEase) delete w.blame[g];
     for (const g in w.glut) if (!V.some(v => v.gift[g] > .5 + 1e-9) && w.price[g] >= w.glut[g].calm * P.glutEase) delete w.glut[g];
@@ -954,7 +957,7 @@ CI.params = {
 
       const j = v.project;
       if (j) {
-        for (const g of ['wood', 'ore']) { const x = Math.min(j[g], Math.max(0, v.stock[g] - Math.max(nd[g] * 2, aside[g] ?? 0))); j[g] -= x; v.stock[g] -= x; }
+        for (const g of ['wood', 'ore']) { const x = Math.min(j[g], Math.max(0, v.stock[g] - Math.max(nd[g] * 2, keeps[v.id][g] - nd[g]))); j[g] -= x; v.stock[g] -= x; }
         if (j.wood + j.ore < 1e-6) {
           if (j.kind === 'new') v.houses.push({ level: 0, set: false }); else if (j.kind === 'shop') v.shop = true; else v.houses[j.house].level++;
           v.project = null;
@@ -963,11 +966,11 @@ CI.params = {
         }
       }
       tidy(w, v, nd.tool, emit);
-      v.stock.fish -= Math.max(0, v.stock.fish - P.keepDays * n - aside.fish) * P.spoil;
-      for (const g of ['wood', 'ore']) v.stock[g] -= Math.max(0, v.stock[g] - P.pileCap - (aside[g] ?? 0)) * P.pileRot;
+      v.stock.fish -= Math.max(0, v.stock.fish - P.keepDays * n - aside.sub) * P.spoil;
+      for (const g of ['wood', 'ore']) v.stock[g] -= Math.max(0, v.stock[g] - P.pileCap - aside[g]) * P.pileRot;
       for (const g of GOODS) v.gift[g] = Math.min(v.gift[g], Math.max(0, v.stock[g] - P.keepDays * nd[g]));
       for (const p of v.people) if (p.daysHere < 99) p.daysHere++;
-      v.goodDays = v.stock.fish >= P.okFood * n - 1e-9 ? v.goodDays + 1 : 0;
+      v.goodDays = v.stock.fish + v.stock.can >= P.okFood * n - 1e-9 ? v.goodDays + 1 : 0;
       if ((hungry || cold) && !v.badDays) { v.badCause = cold ? yours(winter) ? winter.id : null : w.blame.fish?.cause ?? stalked(w, v) ?? w.glut[OWN[v.id]]?.cause ?? null; v.snow = !v.badCause && !!(cold || winter || snowy(w, day)); v.gale = !v.badCause && !v.snow && windy(w, day); emit(cold ? 'cold-began' : 'hunger-began', v.badCause, { village: v.id, ...(v.snow && { snow: true }), ...(v.gale && { gale: true }) }); }
       v.badDays = hungry || cold ? v.badDays + 1 : 0;
     }
@@ -1135,7 +1138,7 @@ CI.params = {
   }
   const stepDay = world => stepTime(world, (world.day + 1) * DAY - world.time);
 
-  CI.engine = { cal, snowy, gusty, hoardFor, yours, lit, fee, frosty, posted, armed, blocked, forage, foretell, OMENS, believes, dread, heeds, guess, passed, vowed, prepared, kept, chill, createWorld, target, canPlace, KINDS, DROPS, over, gloom, fireDay, use, adopt, faceOf, applyMiracle, stepTime, stepDay, turnEra, carve, touched, doom, elder, elders, eraDay, leaver, jobs, beds, sets, worn, broke, most, home, kit, toolage, VID, GOODS, OWN, WARES, MAKES, MAKER };
+  CI.engine = { cal, snowy, gusty, larder, plain, limit, stocked, yours, lit, fee, frosty, posted, armed, blocked, forage, foretell, OMENS, believes, dread, heeds, guess, passed, vowed, prepared, kept, chill, createWorld, target, canPlace, KINDS, DROPS, over, gloom, fireDay, use, adopt, faceOf, applyMiracle, stepTime, stepDay, turnEra, carve, touched, doom, elder, elders, eraDay, leaver, jobs, beds, sets, worn, broke, most, home, kit, toolage, VID, GOODS, OWN, WARES, MAKES, MAKER };
 })();
 </script>
 <script>
@@ -1172,15 +1175,16 @@ CI.params = {
   const lost = c => { const d = c.mind.gone[c.id]; return d !== undefined && c.days >= since(c, d) && since(c, d) >= 1 && since(c, d) <= 6 ? d : null; };
 
   const LINES = [
-    [2, '柴垛又高了一排。看著就安心。', c => local(c) && home(c) && at(c).term > 0 && at(c).term < P.year.terms - 1 && !cold(c) && !hungry(c) && c.v.stock.wood >= c.v.people.length * P.heat * (P.keepDays + P.winterHeat * 2)],
-    [2, '聞得到雪的味道了。多搬兩捆柴。', c => local(c) && home(c) && at(c).term === P.year?.terms - 2 && at(c).nth >= P.year.term - 3],
+    [2, '柴夠燒三天了。看著就安心。', c => local(c) && home(c) && at(c).term > 0 && at(c).term < P.year.terms - 1 && !cold(c) && !hungry(c) && c.v.stock.wood >= E.plain(c.w, c.v).wood * P.keepDays * .97],
+    [2, '聞得到雪的味道了。罐頭先疊好。', c => local(c) && home(c) && at(c).term === P.year?.terms - 2 && at(c).nth >= P.year.term - 3 && c.v.stock.can >= c.v.people.length],
     [3, '又到下雪的時候了。跟去年一樣。', c => frosted(c) && home(c) && c.days >= 42],
     [3, '第一次在這裡過冬。原來這麼冷。', c => frosted(c) && home(c) && c.days < 30],
     [2, '雪化了。今天先不生火。', c => local(c) && home(c) && !cold(c) && at(c).term === 0 && at(c).nth < 2 && at(c).year > 0 && c.days >= 3],
     [3, '每年這時候，海都要鬧一次。', c => c.id === 'sea' && home(c) && c.place !== 'boat' && blown(c) && c.days >= 42],
     [2, '魚又貴了。', c => c.id !== 'sea' && local(c) && c.w.price.fish >= 1.25 && since(c, c.mind.up ?? -9) <= 1 && c.v.today.bought.fish + c.v.today.short.fish > .05],
     [3, '空車比滿車難拉。', c => c.empty && E.GOODS.some(g => c.v.today.short[g] >= .5)],
-    [2, '倉庫滿到得側身走。', c => local(c) && home(c) && c.v.today.idle > .6 && c.v.stock[own(c)] >= P.storeCap * .9],
+    [2, '倉庫滿到得側身走。', c => c.id !== 'forest' && local(c) && home(c) && c.v.today.idle > .6 && c.v.stock[own(c)] >= P.storeCap * .9],
+    [2, '柴堆比我還高。車快來載吧。', c => c.id === 'forest' && local(c) && home(c) && !cold(c) && c.v.stock.wood >= E.plain(c.w, c.v).wood * 13],
     [3, '肚子比我先醒。', c => hungry(c)],
     [3, '今天的碗，洗得特別快。', c => hungry(c) && home(c)],
     [2, '新屋子還有木頭味。', c => local(c) && home(c) && c.v.news.some(n => n.kind === 'house' && since(c, n.day) <= 4)],
@@ -1192,9 +1196,9 @@ CI.params = {
     [3, '柴架好了。我假裝沒在等。', c => local(c) && home(c) && !!c.tonight && !cold(c)],
     [3, '這麼大的火，是為了我？', c => byFire(c) && !c.party.small && c.party.glad === 'came' && c.stage === 'guest' && home(c)],
     [3, '今天沒有客人。位子坐得開。', c => byFire(c) && c.party.small && home(c) && c.party.host === c.id],
-    [3, '火小小的，剛好照到臉。', c => byFire(c) && c.party.small && home(c)],
-    [3, '這個故事他講過了。我還是會笑。', c => byFire(c) && c.party.small && c.party.telling && local(c)],
-    [3, '有好消息，沒有多的柴。這樣也好。', c => byFire(c) && c.party.small && !!c.party.glad && c.party.why === 'wood' && local(c)],
+    [3, '火小小的，剛好照到臉。', c => byFire(c) && c.party.small && home(c) && c.party.host === c.id],
+    [3, '這個故事他講過了。我還是會笑。', c => byFire(c) && c.party.small && c.party.telling && local(c) && c.party.host === c.id],
+    [3, '有好消息，沒有多的柴。這樣也好。', c => byFire(c) && c.party.small && !!c.party.glad && c.party.why === 'wood' && local(c) && c.party.host === c.id],
     [2, '昨晚聊到火都矮了。', c => !!c.last && c.last.small && c.last.who.includes(c.me)],
     [3, '講到那裡，大家都抬頭了。', c => byFire(c) && c.party.awed, '-'],
     [3, '腳自己動的，不關我的事。', c => byFire(c) && c.party.dancing],
@@ -1210,7 +1214,7 @@ CI.params = {
     [2, '他們說線外面有東西。我沒看到。', c => c.place === 'boat' && !stormy(c) && late(c, 'storm') && c.boat.reach < P.breakReach, '-'],
     [3, '今天的太陽，好像只照我們。', c => home(c) && sunny(c) && !E.VID.some(v => v !== c.id && sunny(c, v)), 'up'],
     [3, '打了一下，又摸摸頭。', c => { const d = c.mind.mercy[c.id]; return d !== undefined && local(c) && since(c, d) <= 4 && c.days >= since(c, d); }, 'up'],
-    [3, '天上掉的木頭，燒起來一樣暖。', c => c.v.gift.wood > .5 && c.v.today.heat > .999 && c.w.deeds.some(d => d.kind === 'drop-wood' && d.village === c.id && d.day < c.day), 'pile'],
+    [3, '天上掉的木頭，燒起來一樣暖。', c => c.v.gift.wood > .5 && c.v.today.heat > .999 && c.w.deeds.some(d => d.kind === 'drop-wood' && d.village === c.id && d.day < c.day), 'cord'],
     [3, '沒有人下海，桌上卻有魚。', c => home(c) && c.v.gift.fish > .5 && !hungry(c) && (c.id !== 'sea' || !c.w.boats.some(b => b.out)), 'pile'],
     [3, '石頭也會從天上掉。', c => home(c) && saw(c, 'drop-ore') && past(c, 'drop-ore') <= 3, 'up'],
     [2, '上面真的有人嗎？', c => c.w.faith.face === 'forgotten' && !c.w.weather.some(s => !s.wild) && !c.w.deeds.some(d => since(c, d.day) <= P.taleDays)],
@@ -1223,7 +1227,7 @@ CI.params = {
     [3, '魚在海裡，我在岸上。今天換牠們放假。', c => c.id === 'sea' && stormy(c) && !c.w.weather.some(s => s.ready) && c.job === 'craft' && home(c) && c.place !== 'boat', 'sea'],
     [3, '烏雲只停在海上。它是不是有地址？', c => c.id !== 'sea' && stormy(c), 'sea'],
     [3, '昨天還沒有雪。對吧？', c => mad(c) && home(c) && c.mind.began[c.id] === c.day && c.days >= 1, 'up'],
-    [3, '柴一根一根數，越數越少。', c => cold(c) && home(c) && c.v.stock.wood < E.use(c.w, c.v).wood * 2, 'store'],
+    [3, '柴一根一根數，越數越少。', c => cold(c) && home(c) && c.v.stock.wood < E.use(c.w, c.v).wood, 'cord'],
     [3, '看得到那邊的雪，吹不到這裡。', c => home(c) && !cold(c) && others(c).some(v => cold(c, v)), 'winter'],
     [3, '牠在林子邊睡著了。走路小聲點。', c => local(c) && c.dozing && c.hour === 'day', '-'],
     [3, '別的村都在下雪。我們這裡開花。', c => home(c) && sunny(c) && others(c).every(v => cold(c, v)), '-'],
@@ -1239,7 +1243,7 @@ CI.params = {
     [3, '海生氣，怎麼是我們餓。', c => c.id !== 'sea' && hungry(c) && !!c.w.blame.fish && saw(c, 'storm', 'sea'), 'sea'],
     [2, '那場風浪以後，魚攤總是空得快。', c => c.id !== 'sea' && !stormy(c) && !!c.w.blame.fish && c.v.today.short.fish >= .5 && saw(c, 'storm', 'sea'), 'fish'],
     [2, '聽說海會翻臉。還好山不會。', c => c.id === 'mine' && local(c) && past(c, 'storm', 'sea') !== null, 'sea'],
-    [2, '那年的雪，害我到現在都多留一根柴。', c => saw(c, 'winter') && !cold(c) && past(c, 'winter') >= 7, 'store'],
+    [2, '那年的雪，害我到現在都多留一根柴。', c => saw(c, 'winter') && !cold(c) && past(c, 'winter') >= 7, 'cord'],
     [2, '那場雪以後，我睡覺都穿著鞋。', c => saw(c, 'winter') && !cold(c), '-'],
     [2, '他們一直講那場雪。有那麼冷嗎？', c => local(c) && late(c, 'winter') && !cold(c), 'fire'],
     [2, '隔壁下雪那次，我偷偷慶幸過。', c => local(c) && past(c, 'winter') === null && others(c).some(v => saw(c, 'winter', v) && !cold(c, v)), 'winter'],
@@ -1257,17 +1261,17 @@ CI.params = {
     [2, '那陣子走的人，我還替他留著碗。', c => { const d = c.mind.grief[c.id]; return d !== undefined && since(c, d) >= 1 && since(c, d) <= P.taleDays && c.days >= since(c, d); }, 'gate'],
     [3, '中午怎麼要點燈。', c => home(c) && !!warned(c) && c.mind.omen.light && since(c, c.mind.omen.day) <= 1 && c.days >= since(c, c.mind.omen.day), 'temple'],
     [3, '船先收起來。祂說有事要來。', c => c.id === 'sea' && local(c) && home(c) && E.dread(c.w, 'sea') && c.trusts && c.ashore && crewed(c).length > 0, 'sea'],
-    [3, '柴多搬幾趟。天上那塊還掛著。', c => c.id !== 'forest' && local(c) && home(c) && !!warned(c) && c.trusts, 'store'],
+    [3, '門縫先塞一塞。天上那塊還掛著。', c => local(c) && home(c) && !!warned(c) && c.trusts, '-'],
     [2, '他們在收東西。我看天氣好好的。', c => local(c) && home(c) && !!warned(c) && c.w.omen.trust === 1 && !c.trusts && !c.w.weather.length, '-'],
     [2, '又是那塊黑木盤。今天做什麼好？', c => home(c) && !!warned(c) && c.w.omen.trust === 0, 'temple'],
     [3, '祂說會來，真的來了。', c => came(c, 'kept'), 'up'],
-    [3, '還好先存了柴。', c => local(c) && home(c) && c.trusts && c.w.weather.some(s => s.kind === 'winter' && s.corner === c.id && s.ready > .4) && !hungry(c) && c.v.today.heat > .999, 'store'],
+    [3, '還好先塞了門縫。', c => local(c) && home(c) && c.trusts && c.w.weather.some(s => s.kind === 'winter' && s.corner === c.id && s.ready > .4) && !hungry(c) && c.v.today.heat > .999, '-'],
     [3, '天黑了一下，什麼也沒來。', c => came(c, 'failed'), 'up'],
     [2, '船白收了三天。海平得像盤子。', c => c.id === 'sea' && home(c) && came(c, 'failed') && since(c, c.mind.omen.over) <= 6 && c.mind.omen.trust > 0 && !stormy(c) && crewed(c).length > 0, 'sea'],
     [3, '祂答應了。這幾天可以睡好一點。', c => home(c) && local(c) && !!said(c, 'rainbow') && c.trusts && there(c) && !c.w.weather.length, 'up'],
     [3, '顏色少一道，花苞就多一個。', c => local(c) && home(c) && !!said(c, 'rainbow') && E.vowed(c.w) >= 1, 'temple'],
     [2, '隔著它看，隔壁的屋子是紫色的。', c => home(c) && !!said(c, 'rainbow') && c.tinted && c.still && !c.night, 'arch', c => !!said(c, 'rainbow')],
-    [2, '答應歸答應，柴我還是留著。', c => c.id !== 'forest' && local(c) && home(c) && !!said(c, 'rainbow') && c.w.omen.trust === 1 && !c.trusts, 'store'],
+    [2, '答應歸答應，柴我還是留著。', c => c.id !== 'forest' && local(c) && home(c) && !!said(c, 'rainbow') && c.w.omen.trust === 1 && !c.trusts, 'cord'],
     [2, '好看是好看。我不信。', c => home(c) && !!said(c, 'rainbow') && c.w.omen.trust === 0, 'up'],
     [3, '祂說會平安，就真的平安。', c => came(c, 'kept', 'rainbow'), 'up'],
     [3, '花開了。原來祂也會守約。', c => came(c, 'kept', 'rainbow') && home(c) && !!c.mind.omen.moved && c.bloomed, 'temple'],
@@ -2205,13 +2209,14 @@ CI.params = {
     const o = (a, y, r) => `M${f1(a - r)} ${f1(y)}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`;
     if (good === 'fish') { const p = at(8.4, 3.4, 1); return [p.map(([a, y]) => `M${f1(a - 4.2)} ${f1(y)}h8.4v-3.2h-8.4Z`).join(''), p.slice(wide ? -2 : -1).map(([a, y]) => `M${f1(a - 3.6)} ${f1(y - 3.2)}q1.8 -2.8 3.6 0q1.8 -2.8 3.6 0Z`).join(''), p.map(([a, y]) => `M${f1(a - 4.2)} ${f1(y - 1.6)}h8.4`).join('')]; }
     if (good === 'wood') { const p = at(3.5, 3.1, 2); return [p.map(([a, y]) => o(a, y - 1.7, 1.75)).join(''), p.map(([a, y]) => o(a, y - 1.7, 1.15)).join(''), '']; }
+    if (good === 'can') { const p = at(4.4, 3.5, 2); return [p.map(([a, y]) => `M${f1(a - 2)} ${f1(y)}V${f1(y - 3.3)}H${f1(a + 2)}V${f1(y)}A2 .9 0 0 1 ${f1(a - 2)} ${f1(y)}Z`).join(''), p.map(([a, y]) => `M${f1(a - 2)} ${f1(y - 3.3)}a2 .9 0 1 0 4 0a2 .9 0 1 0 -4 0`).join(''), p.map(([a, y]) => `M${f1(a - 2)} ${f1(y - 1.5)}a2 .9 0 0 0 4 0`).join('')]; }
     const p = at(3.7, 2.8, 2); return [p.map(([a, y]) => `M${f1(a - 2.2)} ${f1(y)}l.6 -2.6l1.7 -.9l1.7 1l.5 2.5Z`).join(''), p.map(([a, y]) => `M${f1(a - 1.6)} ${f1(y - 2.6)}l1.7 -.9l1.7 1l-1.7 .8Z`).join(''), ''];
   };
-  const TINT = { fish: ['#b98a56', '#a9d3e2', '#8a6038'], wood: ['#7a5230', '#ecd3a2', '#7a5230'], ore: ['#6d737c', '#a9b0b8', '#6d737c'] };
+  const TINT = { fish: ['#b98a56', '#a9d3e2', '#8a6038'], wood: ['#7a5230', '#ecd3a2', '#7a5230'], can: ['#aeb7be', '#dfe5e8', C.sea], ore: ['#6d737c', '#a9b0b8', '#6d737c'] };
   class Heaps extends Piece {
     constructor(layer, x, y, goods, size, gap = 9.6, gifted = false) {
       super(layer, x, y); this.size = size; this.levels = {}; this.gifted = gifted;
-      this.parts = goods.map((g, i) => ({ g, x: (i - (goods.length - 1) / 2) * gap, e: TINT[g].map((c, j) => el('path', j < 2 ? { fill: c } : { fill: 'none', stroke: c, 'stroke-width': .5 }, this.el)), bow: gifted && el('path', { fill: 'none', stroke: C.gold, 'stroke-width': 1.3, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, this.el) }));
+      this.parts = goods.map((g, i) => ({ g, x: (i - (goods.length - 1) / 2) * gap, e: TINT[g].map((c, j) => el('path', j < 2 ? { fill: c } : { fill: 'none', stroke: c, 'stroke-width': g === 'can' ? 1.4 : .5 }, this.el)), bow: gifted && el('path', { fill: 'none', stroke: C.gold, 'stroke-width': 1.3, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, this.el) }));
     }
     set(levels) {
       if (this.gifted) {
@@ -2228,13 +2233,21 @@ CI.params = {
     }
     place() { Prop.prototype.place.call(this); }
   }
+  const LOG = { rows: 8, least: 2, w: 3.5, h: 3.1, r: 1.75, day: 2, per: 5, max: 40, count: d => Math.min(LOG.max, Math.round(d * LOG.day)), row: n => Math.ceil(n / LOG.per) };
   class Cord extends Piece {
     constructor(layer, x, y) {
-      super(layer, x, y); this.size = 1; this.rows = -1; el('path', { d: 'M-17 1.4H17', stroke: '#6b4a30', 'stroke-width': 2.6, 'stroke-linecap': 'round' }, this.el); this.post = el('path', { stroke: paint('#7a5638'), 'stroke-width': 2.4, 'stroke-linecap': 'round' }, this.el);
-      this.logs = [...Array(6)].map((_, r) => { const g = el('g', {}, this.el), n = r % 2 ? 6 : 7; for (let i = 0; i < n; i++) { const cx = (i - (n - 1) / 2) * 4.7, cy = -1.6 - r * 4; el('circle', { cx, cy, r: 2.5, fill: '#8a5f3b' }, g); el('circle', { cx: cx - .2, cy: cy - .2, r: 1.75, fill: (i * 7 + r * 3) % 4 ? '#e0bd88' : '#d2a871' }, g); el('circle', { cx: cx - .2, cy: cy - .2, r: .6, fill: '#b98a57', class: 'near' }, g); } return g; });
-      this.cap = el('path', { d: 'M-15.6 0Q-15.6 -3.4 -12 -3.2H12Q15.6 -3.4 15.6 0Z', fill: '#f4f8f9' }, this.el); this.white = false; show(this.cap, false);
+      super(layer, x, y); this.size = 1; this.n = -1; const { rows, w, h, r, per } = LOG, X = this.half = (per + .5) * w / 2 + .55;
+      el('path', { d: `M${-X} 1.2H${X}`, stroke: '#6b4a30', 'stroke-width': 2, 'stroke-linecap': 'round' }, this.el); this.post = el('path', { stroke: paint('#7a5638'), 'stroke-width': 1.8, 'stroke-linecap': 'round' }, this.el); this.logs = [];
+      for (let row = 0; row < rows; row++) for (let i = 0; i < per; i++) { const cx = (i - (per - 1) / 2 + (row % 2 ? .25 : -.25)) * w, cy = -.9 - row * h, g = el('g', {}, this.el); el('circle', { cx, cy, r, fill: '#7a5230' }, g); el('circle', { cx, cy, r: 1.15, fill: (i * 7 + row * 3) % 4 ? '#ecd3a2' : '#dcb780' }, g); this.logs.push(g); }
+      this.bow = el('path', { fill: 'none', stroke: C.gold, 'stroke-width': 1.3, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, this.el);
+      this.cap = el('path', { d: `M${-X + 1.1} 0Q${-X + 1.1} -2.6 ${-X + 3.4} -2.4H${X - 3.4}Q${X - 1.1} -2.6 ${X - 1.1} 0Z`, fill: '#f4f8f9' }, this.el); this.white = false; show(this.cap, false);
     }
-    set(n, white) { if (n === this.rows && white === this.white) return; this.rows = n; this.white = white; this.logs.forEach((g, i) => show(g, i < n)); const h = n * 4 + 2; this.post.setAttribute('d', `M-17 1V${-h - 2}M17 1V${-h - 2}`); show(this.cap, white && n > 0); this.cap.setAttribute('transform', `translate(0 ${-n * 4})`); }
+    set(n, gift, white) {
+      if (n === this.n && gift === this.gift && white === this.white) return; const { least, h, row } = LOG, top = row(n), from = Math.max(0, gift ? row(n - gift + 1) - 1 : 0); Object.assign(this, { n, gift, white, rows: top });
+      this.logs.forEach((g, i) => show(g, i < n)); const H = f1(Math.max(least, top) * h + 2.2); this.post.setAttribute('d', `M${-this.half} 1V${-H}M${this.half} 1V${-H}`);
+      const y = f1(.6 - top * h), low = f1(1 - from * h); this.bow.setAttribute('d', gift ? `M0 ${low}V${y}M0 ${y}q-3.8 -3.8 -4 -.6q.6 1.7 4 .6q3.8 -3.8 4 -.6q-.6 1.7 -4 .6` : '');
+      show(this.cap, white && n > 0); this.cap.setAttribute('transform', `translate(0 ${f1(.8 - top * h)})`);
+    }
     place() { Prop.prototype.place.call(this); }
   }
   const PAR = 33, SPAN = 23, EDGE = '#3d2a20', CREAM = '#fffaf0', GOLD = '#f2b632', level = x => PAR + SPAN * Math.log2(x);
@@ -2658,12 +2671,12 @@ CI.params = {
     return art + line([[0, 10, 0], [0, 10, 20], [0, -10, 20]], band) + line([[10, 0, 0], [10, 0, 20], [-10, 0, 20]], band) + P([[0, 0, 20], [-6, 1, 25], [-5.4, 5, 22.4]], gold, 1) + P([[0, 0, 20], [1, -6, 25], [5, -5.4, 22.4]], '#f0c65a', 1);
   };
 
-  CI.pieces = { Slope, pool, deck, Lantern, Tiger, LOST, el, f1, C, paint, lit, L, SH, set, show, box, windows, planks, door, house, slab, Heaps, Cord, Post, WARE, SHOPWARE, FORGE, COALS, Puffs, shed, annex, Beside, Cart, PULL, Piece, Solid, Mountain, Tree, Fir, Bush, Critter, Prop, Fire, Bonfire, starlight, Stars, Tale, TALE, Plaque, barn, ART, Doll, Veil, Boat, Wave, blockArt };
+  CI.pieces = { Slope, pool, deck, Lantern, Tiger, LOST, el, f1, C, paint, lit, L, SH, set, show, box, windows, planks, door, house, slab, Heaps, Cord, LOG, Post, WARE, SHOPWARE, FORGE, COALS, Puffs, shed, annex, Beside, Cart, PULL, Piece, Solid, Mountain, Tree, Fir, Bush, Critter, Prop, Fire, Bonfire, starlight, Stars, Tale, TALE, Plaque, barn, ART, Doll, Veil, Boat, Wave, blockArt };
 })();
 </script>
 <script>
 (() => {
-  const V = CI.view, M = CI.map, { el, f1, C, paint, lit, SH, box, planks, house, slab, barn, Heaps, Cord, Post, WARE, SHOPWARE, FORGE, COALS, Puffs, shed, annex, Beside, Cart, PULL, set, Solid, Mountain, Tree, Fir, Bush, Critter, Prop, Fire, Bonfire, Slope, pool, deck, Lantern, starlight, Stars, Tale, Plaque, Tiger, ART, Doll, Veil, Boat, Wave, Piece, blockArt } = CI.pieces;
+  const V = CI.view, M = CI.map, { el, f1, C, paint, lit, SH, box, planks, house, slab, barn, Heaps, Cord, LOG, Post, WARE, SHOPWARE, FORGE, COALS, Puffs, shed, annex, Beside, Cart, PULL, set, Solid, Mountain, Tree, Fir, Bush, Critter, Prop, Fire, Bonfire, Slope, pool, deck, Lantern, starlight, Stars, Tale, Plaque, Tiger, ART, Doll, Veil, Boat, Wave, Piece, blockArt } = CI.pieces;
   const { HALF, k } = M, SIDE = HALF * 2, Z = 58;
   const VID = ['sea', 'forest', 'mine'];
 
@@ -2865,11 +2878,11 @@ CI.params = {
     for (const v of VID) {
       const b = barn(v), at = M.store(v);
       put(new Solid(S.pieces, ...at, b.floor)).bias = -9; S.roof(v, false); cast(...at, 19, 19, 24);
-      S.store[v] = put(new Heaps(S.pieces, ...at, CI.engine.GOODS, 1, 9.2)); S.store[v].z = 2;
-      S.rackOf[v] = put(new Prop(S.pieces, ...at, [{ d: 'M-22.6 -11.4H-12.6M-22.6 -2.6H-12.6', stroke: paint('#a97a50'), 'stroke-width': 1.5 }, ...[...Array(6)].flatMap((_, i) => WARE.tool(-21 + (i % 3) * 4.7, -5.4 + Math.floor(i / 3) * 8.8, .8)), ...[...Array(6)].flatMap((_, i) => WARE.can(13.6 + (i % 2) * 4.4, 4 - Math.floor(i / 2) * 3.9 - (i % 2) * 1.2))]));
+      S.store[v] = put(new Heaps(S.pieces, ...at, ['fish', 'can', 'ore'], 1, 9.2)); S.store[v].z = 2;
+      S.rackOf[v] = put(new Prop(S.pieces, ...at, [{ d: 'M-22.6 -11.4H-12.6M-22.6 -2.6H-12.6', stroke: paint('#a97a50'), 'stroke-width': 1.5 }, ...[...Array(6)].flatMap((_, i) => WARE.tool(-21 + (i % 3) * 4.7, -5.4 + Math.floor(i / 3) * 8.8, .8))]));
       S.rackOf[v].bias = 12; S.rackOf[v].z = 2; S.hide(S.rackOf[v], true);
       S.bonfire[v] = put(new Bonfire(S.pieces, S, ...M.fire(v))); S.hide(S.bonfire[v], true);
-      S.cord[v] = put(new Cord(S.pieces, ...M.cord(v))); round(...M.cord(v), 10, 7);
+      S.cord[v] = put(new Cord(S.pieces, ...M.cord(v))); round(...M.cord(v), 6, 6);
       S.pile[v] = put(new Heaps(S.pieces, ...M.pile(v), CI.engine.GOODS, 1.35, 9.4, true)); S.hide(S.pile[v], true);
       S.fire[v] = put(new Fire(S.pieces, S, ...M.fire(v))); S.hide(S.fire[v], true);
       S.frame[v] = put(new Prop(S.pieces, ...M.villages[v].lots[0], ART.frame())); S.frame[v].bias = 9; S.hide(S.frame[v], true);
@@ -3005,15 +3018,14 @@ CI.params = {
         });
         S.lights[v] = Math.ceil(Math.min(lived, a.houses.length) * a.today.heat - .15); S.lamps(v, a.houses.length);
         const use = CI.engine.use(world, a);
-        const aside = Math.round(CI.engine.prepared(world, v) * 2);
-        S.store[v].set(Object.fromEntries(CI.engine.GOODS.map(g => [g, Math.min(5, layers((a.stock[g] - a.gift[g] + (g === 'fish' ? S.uneaten?.(world, v) ?? 0 : 0)) / Math.max(use[g], .4)) + (g === 'wood' ? aside : 0))])));
-        S.cord[v].set(Math.max(0, Math.min(6, Math.floor((a.stock.wood - CI.params.keepDays * n * CI.params.heat) / (n * CI.params.heat * CI.params.winterHeat) + .25))), cold);
+        S.store[v].set({ fish: layers((a.stock.fish - a.gift.fish + (S.uneaten?.(world, v) ?? 0)) / n), can: layers(a.stock.can / n), ore: layers((a.stock.ore - a.gift.ore) / Math.max(use.ore, .4)) });
+        S.cord[v].day = CI.engine.plain(world, a, use).wood; S.cord[v].cold = cold;
         S.gifts(v, a);
         if (a.shop) S.openShop(v, cold); if (v === 'mine' && a.spa) S.openSpa(cold);
         if (v === 'mine' && a.shop && !S.toll) { S.toll = put(new Prop(S.pieces, ...M.toll.c, ART.till())); if (S.ready) S.fresh(S.toll); }
-        const own = a.stock.tool - CI.engine.kit(world, a), hung = CI.engine.toolage(world) ? Math.max(0, Math.min(6, Math.ceil(6 * own / (CI.params.keepDays * use.tool) - .15))) : 0, tins = Math.max(0, Math.min(6, Math.ceil(6 * a.stock.can / (CI.params.shop.canDays * n) - .15))), rack = S.rackOf[v], load = `${hung},${tins}`;
+        const own = a.stock.tool - CI.engine.kit(world, a), hung = CI.engine.toolage(world) ? Math.max(0, Math.min(6, Math.ceil(6 * own / (CI.params.keepDays * use.tool) - .15))) : 0, rack = S.rackOf[v], load = `${hung}`;
         if (rack.hidden === CI.engine.toolage(world)) S.hide(rack, !CI.engine.toolage(world));
-        if (rack.load !== load) { rack.load = load; rack.parts.slice(1).forEach((e, i) => { const j = i < 12 ? Math.floor(i / 2) < hung : Math.floor((i - 12) / 3) < tins; e.style.display = j ? '' : 'none'; }); }
+        if (rack.load !== load) { rack.load = load; rack.parts.slice(1).forEach((e, i) => { e.style.display = Math.floor(i / 2) < hung ? '' : 'none'; }); }
         const f = S.frame[v], j = a.project && a.project.wood + a.project.ore < a.project.cost - .5 ? a.project : null;
         if (j) { [f.x, f.y] = j.kind === 'shop' ? M.shop(v) : M.villages[v].lots[j.house]; f.bias = j.kind === 'raise' ? 11 : 0; }
         if (f.hidden !== !j || j) S.hide(f, !j);
@@ -3033,7 +3045,8 @@ CI.params = {
     };
     S.gifts = (v, a) => {
       const n = a.people.length, l = S.loot[v], got = l ? l.done / l.total : 1, m = {};
-      for (const g of CI.engine.GOODS) { const all = a.gift[g] < .5 ? 0 : Math.min(9, Math.ceil(a.gift[g] / n / (g === 'fish' ? 2 : 1))); m[g] = l?.good === g ? Math.max(l.before[g] ?? 0, Math.round(all * got)) : all; }
+      for (const g of ['fish', 'ore']) { const all = a.gift[g] < .5 ? 0 : Math.min(9, Math.ceil(a.gift[g] / n / (g === 'fish' ? 2 : 1))); m[g] = l?.good === g ? Math.max(l.before[g] ?? 0, Math.round(all * got)) : all; }
+      { const c = S.cord[v], day = c.day || 1, wait = l?.good === 'wood' ? (l.amount ?? 0) * (1 - got) : 0, wood = Math.max(0, a.stock.wood - wait), gift = Math.max(0, Math.min(wood, a.gift.wood - wait)), logs = x => x < .05 ? 0 : Math.max(1, LOG.count(x / day)), n = logs(wood); c.set(n, gift < .5 ? 0 : Math.min(n, Math.max(Math.min(5, logs(gift)), n - logs(wood - gift))), !!c.cold); }
       S.pile[v].now = m; S.pile[v].set(m);
       const none = !Object.values(m).some(Boolean); if (S.pile[v].hidden !== none) S.hide(S.pile[v], none);
     };
@@ -4266,7 +4279,7 @@ CI.params = {
 
     const FOOD = { sea: 'duck', forest: 'berry', mine: 'hare' }, PACK = { forest: 'log', mine: 'ore' };
     const vil = a => D.world.villages[a.village], near2 = (a, p, r) => Math.hypot(a.x - p[0], a.y - p[1]) < r;
-    const dock = a => { const [x, y] = M.local(a.village, M.dock(a.village)); return HOME[a.village].near([x + (a.n % 3 - 1) * 7, y]); };
+    const dock = (a, wood = a.load === 'log') => { const [x, y] = M.local(a.village, wood ? M.stack(a.village) : M.dock(a.village)); return HOME[a.village].near([x + (a.n % 3 - 1) * 7, y]); };
     const rest = a => { const q = a.n * 1.1 + .6; return HOME[a.village].near([Math.cos(q) * 20, Math.sin(q) * 20]); };
     const plaza = a => a.load ? dock(a) : rest(a);
     const along = (a, stops) => {
@@ -4276,6 +4289,8 @@ CI.params = {
     function route(a, to, v = a.village) {
       const { gate } = HOME[v], [x, y] = M.local(v, [a.x, a.y]), [p, q] = M.local(v, to), side = s => s < -34 ? 'W' : s > 36 ? 'E' : 'M', s = side(x), t = side(p), w = [];
       const mid = M.pass(v, y + q > 0 ? 15 : -15);
+      const deep = (x, y) => side(x) === 'M' && y > 44, back = deep(x, y), into = deep(p, q);
+      if (back !== into) return back ? [M.alley(v), ...route({ village: v, x: M.alley(v)[0], y: M.alley(v)[1] }, to, v)] : [...(near2(a, M.alley(v), 8) ? [] : route(a, M.alley(v), v)), to];
       if (s === t && s !== 'M') return [to];
       if (s === 'W' && Math.abs(y) > 12) w.push(gate);
       if (s === 'E' && Math.abs(y) > 8) w.push(M.exit(v));
@@ -4285,7 +4300,11 @@ CI.params = {
       return [...w, to];
     }
     function* go(a, to, speed, v = a.village) { if (a.indoor && v === a.village) { a.indoor = false; return yield* path(a, trail(a, to), speed); } const ps = route(a, to, v), end = ps.pop(); yield* path(a, ps, speed); yield* round(a, end, speed, M.fire(v), 7); }
-    function* unload(a) { yield* wait(.5); a.nod = 0; yield* wait(.3); if (a.find) { a.load = a.find === 'ore' ? 'ore' : 'log'; a.find = null; yield* wait(.5); a.nod = 0; yield* wait(.3); } a.load = 0; }
+    function* unload(a) {
+      const log = a.load === 'log'; yield* wait(.5); a.nod = 0; yield* wait(.3);
+      if (a.find) { const f = a.find; a.find = null; if (f !== 'wood') { a.load = 'ore'; yield* wait(.5); a.nod = 0; yield* wait(.3); } if (f !== 'ore') { a.load = 'log'; yield* go(a, dock(a), 6.4); look(a, M.cord(a.village)); return yield* unload(a); } }
+      a.load = 0; if (log) yield* walk(a, M.alley(a.village), 6.4);
+    }
     function* live(a, begin = 0) {
       for (;; begin = 0) {
         a.busy = false; a.lookUp = 0;
@@ -4547,7 +4566,7 @@ CI.params = {
         look(a, [a.x + 4, a.y - 4]);
         for (let j = 0; j < 9; j++) { yield* wait(rnd(.7, 1.1)); a.nod = 0; }
         a.load = PACK[a.village];
-        yield* path(a, along(a, [w.c, M.exit(a.village), M.pass(a.village, 15), dock(a)]), 4.8);
+        yield* path(a, along(a, [w.c, M.exit(a.village), M.pass(a.village, 15), ...(a.load === 'log' ? [M.alley(a.village)] : []), dock(a)]), 4.8);
         yield* unload(a);
         yield* pause(a);
       }
@@ -4796,9 +4815,9 @@ CI.params = {
     function* knock(a, at, n, on = () => true) { look(a, at); a.load = 'hammer'; for (let i = 0; i < n && on(); i++) { yield* wait(.55); a.nod = 0; } yield* wait(.5); a.load = 0; }
     function* patch(a, b) {
       if (!b.mend) return;
-      if (!near2(a, dock(a), 6)) yield* path(a, [side(b, 14), M.exit('sea'), M.pass('sea', 15), dock(a)], 6);
-      a.nod = 0; yield* wait(.4); a.load = 'log'; cue(a, 'boat');
-      yield* path(a, [...toSea(), side(b, 14)], 5.6);
+      const pick = dock(a, true); if (!near2(a, pick, 6)) yield* path(a, [...(near2(a, M.dock('sea'), 24) ? [] : [side(b, 14), M.exit('sea')]), M.pass('sea', 15), M.alley('sea'), pick], 6);
+      look(a, M.cord('sea')); a.nod = 0; yield* wait(.4); a.load = 'log'; cue(a, 'boat');
+      yield* path(a, [M.alley('sea'), M.pass('sea', 15), M.exit('sea'), ...toSea(), side(b, 14)], 5.6);
       if (b.mend) {
         const [x, y] = M.shore(b.slotAt, 1), [p, q] = side(b, 14), u = (p - x) / 13, w = (q - y) / 13, s = b.slotAt > 0 ? -8.5 : 8.5;
         yield* walk(a, [b.x + u * 3 - w * s, b.y + w * 3 + u * s], 5);
@@ -4813,7 +4832,7 @@ CI.params = {
       const free = (p, q) => lots.every(h => off(p, q, h) >= 11.9) && off(p, q, [0, 0]) >= 9 && off(p, q, store) >= 13 && (!shop || off(p, q, shop) >= 17) && wings.every(h => off(p, q, h) >= 6) && [.33, .67, 1].every(u => dry([p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u]));
       const seen = ([a, b]) => [...lots, store].every(([c, d]) => { const ahead = (c - a) * fx + (d - b) * fy; return ahead < 2 || ahead > 52 || Math.abs((c - a) * fy - (d - b) * fx) > 15; });
       const spots = [[fx, fy], [fy, -fx], [-fy, fx], [-fx, -fy]].map(([a, b], k) => ({ p: [x + a * 13, y + b * 13], back: k === 3 })).filter(s => dry(s.p) && lots.every((h, k) => k === i || Math.hypot(h[0] - s.p[0], h[1] - s.p[1]) >= 12) && wings.every(h => Math.hypot(h[0] - s.p[0], h[1] - s.p[1]) >= 6));
-      const nodes = [loc(H.near([-33, 12])), ...spots.map(s => s.p), ...corners], { far, from } = flood(nodes, (k, n) => free(nodes[k], nodes[n]));
+      const nodes = [loc(M.stack(v)), ...spots.map(s => s.p), ...corners], { far, from } = flood(nodes, (k, n) => free(nodes[k], nodes[n]));
       const cost = (s, n) => far[n + 1] + (s.back ? 400 : seen(s.p) ? 0 : 200), n = spots.reduce((b, s, k) => far[k + 1] < Infinity && (b < 0 || cost(s, k) < cost(spots[b], b)) ? k : b, -1);
       if (n < 0) return null;
       const way = []; for (let k = n + 1; k; k = from[k]) way.unshift(H.near(nodes[k]));
@@ -4828,10 +4847,10 @@ CI.params = {
     }
     function* mend(a, f, h) {
       const on = () => D.fix[f.v] === f && f.hands.includes(h), drop = () => { if (h.ladder && on()) S.drop(h.ladder); h.ladder = null; };
-      yield* go(a, dock(a), 8); if (on()) cue(a, 'roof');
+      yield* go(a, dock(a, true), 8); if (on()) cue(a, 'roof');
       while (on() && calmly(f.v) && !gathering(f.v) && !offDuty(a) && (h.job = next(f))) {
         const { at, way, i } = h.job;
-        look(a, M.store(f.v)); a.nod = 0; yield* wait(.4); a.load = 'log';
+        look(a, M.cord(f.v)); a.nod = 0; yield* wait(.4); a.load = 'log';
         yield* path(a, way, 8);
         look(a, at); a.nod = 0; yield* wait(.4); a.load = 0;
         if (!on()) break;
@@ -4840,7 +4859,7 @@ CI.params = {
         yield* knock(a, at, 6, on);
         while ((a.climb = Math.max(0, a.climb - D.dt * 12)) > 0) yield;
         drop(); h.job = null; mended(f, i);
-        yield* path(a, [...way.slice(0, -1).reverse(), dock(a)], 8);
+        yield* path(a, [...way.slice(0, -1).reverse(), dock(a, true)], 8);
       }
       f.hands = f.hands.filter(x => x !== h);
       yield* live(a);
@@ -4862,7 +4881,7 @@ CI.params = {
         const dark = D.sky >= DUSK && D.sky < WAKE;
         if (!calmly(v) || (f.left -= f.hands.length ? dt : dark ? 0 : dt / 4) < 0 || !f.todo.length && !f.hands.length) { mended(f); continue; }
         if (dark || gathering(v) || f.hands.length >= HANDS || !f.todo.length) continue;
-        const [x, y] = M.store(v), idle = S.dolls.filter(a => a.village === v && !a.hidden && !offDuty(a) && !a.busy && !a.way && !a.leaving && !a.away && !a.boat && !a.hitched && !a.load && (a.job === 'gather' || a.job === 'craft' && v !== 'sea'));
+        const [x, y] = M.cord(v), idle = S.dolls.filter(a => a.village === v && !a.hidden && !offDuty(a) && !a.busy && !a.way && !a.leaving && !a.away && !a.boat && !a.hitched && !a.load && (a.job === 'gather' || a.job === 'craft' && v !== 'sea'));
         const a = idle.reduce((p, q) => !p || Math.hypot(q.x - x, q.y - y) < Math.hypot(p.x - x, p.y - y) ? q : p, null);
         if (a) { const h = { by: a, job: null, ladder: null }; f.hands.push(h); a.busy = true; play(a, h.co = mend(a, f, h)); }
       }
@@ -4870,7 +4889,7 @@ CI.params = {
     }
     function mendAll(v) {
       const w = D.world.villages[v], lived = Math.min(w.houses.length, Math.ceil(w.people.length / P.bedsPerHouse)), all = w.houses.map((h, i) => i).filter(i => w.houses[i].level > 1 && i < lived);
-      const c = M.store(v), d = i => Math.hypot(HOME[v].lots[i][0] - c[0], HOME[v].lots[i][1] - c[1]);
+      const c = M.cord(v), d = i => Math.hypot(HOME[v].lots[i][0] - c[0], HOME[v].lots[i][1] - c[1]);
       if (all.length) { S.mending[v] = new Set(all); D.fix[v] = { v, total: all.length, todo: all.sort((p, q) => d(p) - d(q)), hands: [], left: MEND }; }
     }
 
@@ -4977,7 +4996,7 @@ CI.params = {
 
     const PARCEL = { fish: 'fish', wood: 'log', ore: 'ore' };
     function* fetch(a, l) {
-      const v = a.village, q = a.n * 2.4 + 2, spot = [l.x + Math.cos(q) * 13, l.y + Math.sin(q) * 13], to = M.pile(v), away = 1 + a.n % 3 * .12;
+      const v = a.village, q = a.n * 2.4 + 2, spot = [l.x + Math.cos(q) * 13, l.y + Math.sin(q) * 13], wood = l.good === 'wood', to = wood ? M.cord(v) : M.pile(v), away = 1 + a.n % 3 * .12, put = wood ? dock(a, true) : [to[0] + Math.cos(q) * 9 * away, to[1] + Math.sin(q) * 9 * away];
       yield* startle(a);
       yield* wait(rnd(.1, .7));
       yield* go(a, spot, 13.5);
@@ -4986,7 +5005,7 @@ CI.params = {
       while (S.loot[v] === l && l.left > 0) {
         l.left--; a.nod = 0; yield* wait(.3); trim(l);
         a.load = PARCEL[l.good];
-        yield* go(a, [to[0] + Math.cos(q) * 9 * away, to[1] + Math.sin(q) * 9 * away], 9.5);
+        yield* go(a, put, 9.5);
         look(a, to); a.nod = 0; yield* wait(.35); a.load = 0;
         if (S.loot[v] === l && ++l.done >= l.total) S.repack(v);
         S.gifts(v, D.world.villages[v]);
@@ -5001,7 +5020,7 @@ CI.params = {
       const a = D.world.villages[e.village], old = S.loot[e.village], before = { ...S.pile[e.village].now };
       if (old) before[old.good] = Math.max(before[old.good] ?? 0, 1);
       const l = S.unpack(e.village, e.good, e.x, e.y);
-      Object.assign(l, { total: Math.max(6, Math.min(14, a.people.length)), done: 0, before, until: D.clock + 80 }); l.left = l.total; trim(l);
+      Object.assign(l, { total: Math.max(6, Math.min(14, a.people.length)), amount: e.amount, done: 0, before, until: D.clock + 80 }); l.left = l.total; trim(l);
     }
     function* freeze(a) {
       yield* startle(a);
@@ -5086,7 +5105,7 @@ CI.params = {
       yield* wait(v === 'sea' ? .2 : 2); yield* path(a, [...trail(a, HOME[v].gate), ...M.visit(v, 'mine')], 12); a.indoor = false;
       yield* path(a, trail(a, to, 'mine'), 9);
       const smith = S.dolls.find(o => o.crafting && o.village === 'mine') ?? S.dolls.find(o => o.village === 'mine' && !o.hidden && !o.busy && !o.stride && Math.hypot(o.x - a.x, o.y - a.y) < 70);
-      if (goods) { look(a, M.store('mine')); cue(a, 'lieu'); yield* wait(.8); a.nod = 0; yield* wait(.4); a.load = 0; if (smith) smith.nod = 0; yield* wait(1.2); }
+      if (goods) { look(a, item === 'log' ? M.cord('mine') : M.store('mine')); cue(a, 'lieu'); yield* wait(.8); a.nod = 0; yield* wait(.4); a.load = 0; if (smith) smith.nod = 0; yield* wait(1.2); }
       else { cue(a, 'rent'); yield* toss(a, 'toll'); if (smith) smith.nod = 0; yield* wait(1); }
       yield* path(a, homing(a), 11); a.busy = false; a.errand = null; yield* live(a);
     }
@@ -5252,7 +5271,7 @@ CI.params = {
 
     D.dim = {};
     function lamps(dusk) {
-      if (dusk < DUSK && D.sky >= DUSK && D.glow < .05) { for (const v of CI.engine.VID) S.snuff(v); for (const a of S.dolls) if (a.hidden && a.bed.house !== undefined) S.kindle(a.village, a.bed.house); }
+      if (dusk < DUSK && D.sky >= DUSK && D.glow < .05) { for (const v of CI.engine.VID) S.snuff(v); for (const a of S.dolls) if (a.hidden && a.bed?.house !== undefined) S.kindle(a.village, a.bed.house); }
       if (dusk < SLEEP && D.sky >= SLEEP || dusk < WAKE && D.sky >= WAKE) for (const v of CI.engine.VID) S.kindle(v);
       if (dusk < WAKE && D.sky >= WAKE) for (const v of CI.engine.VID) S.wake(v);
     }
@@ -5322,8 +5341,9 @@ CI.params = {
     function succeed(p) {
       const a = dolls.get(p.of); if (!a) return null;
       dolls.delete(p.of); dolls.set(a.id = p.id, a);
-      if (fast() && !D.replay) return a;
+      if (fast() && !D.replay && !a.leaving) return a;
       a.passing = p.of;
+      if (fast() && !D.replay) { const h = split(a); D.gone.push(a); return h; }
       if (a.inside) { const h = D.heir = split(a); D.gone.push(a); return h; }
       if (D.replay) { release(a); a.away = null; a.way = null; const h = split(a, a.hidden); play(a, dash(a)); return h; }
       D.mind.passing[p.id] = p.of; return a;
@@ -5477,7 +5497,7 @@ CI.params = {
     };
     D.glance = (a, see, id = a.village, s = 3) => {
       const w = D.world, near = kind => CI.engine.VID.find(v => v !== id && (kind === 'drop' ? Object.keys(CI.engine.DROPS) : [kind]).some(k => D.mind.past[`${k}/${v}`] !== undefined && w.day - D.mind.past[`${k}/${v}`] <= P.taleDays));
-      const at = { sea: () => OUT, store: () => M.store(id), pile: () => M.pile(id), fire: () => M.fire(id), gate: () => HOME[id].gate, temple: () => M.temple.c, carving: () => M.carving.c, wood: () => M.wood.heart, arch: () => D.omen.tint(a), winter: () => HOME[near('winter')]?.c, warm: () => HOME[near('warm')]?.c, drop: () => HOME[near('drop')]?.c }[see] ?? (M.stalls[see] ? () => M.stalls[see].c : () => null);
+      const at = { sea: () => OUT, store: () => M.store(id), cord: () => M.cord(id), pile: () => M.pile(id), fire: () => M.fire(id), gate: () => HOME[id].gate, temple: () => M.temple.c, carving: () => M.carving.c, wood: () => M.wood.heart, arch: () => D.omen.tint(a), winter: () => HOME[near('winter')]?.c, warm: () => HOME[near('warm')]?.c, drop: () => HOME[near('drop')]?.c }[see] ?? (M.stalls[see] ? () => M.stalls[see].c : () => null);
       const to = see === 'up' ? null : at();
       if (see === 'up' || to) a.glance = { up: see === 'up', to, until: D.clock + s };
     };
@@ -6066,7 +6086,7 @@ CI.params = {
   let news = 0;
   let hinted = 0;
   const say = text => { const t = text ?? (news > 0 ? null : HINT[learned] ?? ''); if (t === null) return; if ($('hint').textContent !== t) hinted = 0; $('hint').textContent = t; $('hint').hidden = !t; };
-  const EDITION = 'v1.6.1';
+  const EDITION = 'v1.6.2';
   $('edition').textContent = EDITION;
   function corner(dt) {
     const far = V.z < V.MIN * 1.35; hinted = far && !news ? hinted + dt : 0;
@@ -6129,20 +6149,10 @@ CI.params = {
     const poor = who(v => v.today.poor[g]), hungry = g === 'fish' ? who(v => v.today.hungry) : '';
     return `${GOOD[g]}（圓球）：${vs}${way}。今天${deal}${lack}${poor ? `，${poor}錢不夠買` : ''}。${hungry ? `${hungry}開始挨餓。` : ''}${ware(WARE[g], w)}`;
   }
-  const ARM = { sea: '弓手', forest: '槍兵', mine: '盾兵' };
-  function guards(v, w) {
-    const b = w.villages[v].band ?? []; if (!w.tiger?.seen) return '';
-    const n = f => b.filter(f).length, has = n(b => b.arm), hurt = n(b => b.arm && b.heal > w.day && b.hurt && !b.blest), tired = n(b => b.arm && b.heal > w.day && !b.hurt), lack = b.length - has;
-    return `\n武士：${has ? `${ARM[v]} ${has} 位${hurt ? `，${hurt} 位受傷` : ''}${tired ? `，${tired} 位在休養` : ''}` : '還沒有'}${lack ? `，${lack} 位等礦村打武具` : !b.length ? `，滿 ${P.guard.per} 人才養得起` : ''}`;
-  }
   const coin = n => `${Math.round(n * 10) / 10} 金幣`, paid = (v, w) => { const { rent = 0, lieu = 0 } = w.villages[v].today; return [rent > .05 && `付 ${coin(rent)}`, lieu > .05 && `用${GOOD[E.OWN[v]]}抵 ${lieu < 1 ? '不到 1' : Math.round(lieu)} 份`].filter(Boolean).join('，'); }, soaks = w => ({ day: Object.fromEntries(E.VID.map(v => [v, w.villages[v].today.dip?.length ?? 0])), night: w.villages.mine.today.bath ?? {} }), spent = (w, V = E.VID) => { const b = soaks(w); return V.reduce((a, v) => a + (b.day[v] ?? 0) + (b.night[v] ?? 0), 0) * P.biz.spa.price; };
-  function dues(v, w) {
-    const a = w.villages[v], owe = a.owe ?? 0; if (v === 'mine') { const r = a.today.rent ?? 0, b = spent(w, ['sea', 'forest']); return r > .05 || b ? `\n今天收到：${[r > .05 && `武具租金 ${coin(r)}`, b && `溫泉 ${coin(b)}`].filter(Boolean).join('，')}` : ''; }
-    const p = paid(v, w); return p || owe > .05 ? `\n武具租金：${p ? `今天${p}` : '今天付不出來'}${owe > .05 ? `，還欠 ${owe < .5 ? '不到 1 金幣' : coin(owe)}` : ''}` : '';
-  }
   function bathhouse(w = world) {
-    const b = soaks(w), who = o => E.VID.filter(v => o[v]).map(v => `${TOWN[v]} ${o[v]} 人`).join('、') || '沒有人來', S = P.biz.spa;
-    return `礦村的溫泉\n白天：${who(b.day)}\n晚上：${who(b.night)}\n今天收 ${coin(spent(w))}，一人 ${coin(S.price)}，三村一樣\n白天、晚上各 ${S.seats} 個位子。村裡每人存款超過 ${S.rich} 金幣，想去的才去\n白天去泡的人，那天只做半天工\n自己村裡有營火，就留在村裡`;
+    const b = soaks(w), who = o => E.VID.filter(v => o[v]).map(v => `${TOWN[v]} ${o[v]} 人`).join('、') || '沒有人來';
+    return `礦村的溫泉\n白天：${who(b.day)}\n晚上：${who(b.night)}\n今天收 ${coin(spent(w))}`;
   }
   function tollbox(w = world) {
     const line = v => { const n = E.fee(w.villages[v]), p = paid(v, w), o = w.villages[v].owe ?? 0; return `${TOWN[v]}：${!n && !p && o < .05 ? '沒有租武具' : `${n} 位武士，${p ? `今天${p}` : '今天付不出來'}${o > .05 ? `，還欠 ${o < .5 ? '不到 1 金幣' : coin(o)}` : ''}`}`; };
@@ -6154,17 +6164,19 @@ CI.params = {
     const vs = p >= 1.95 ? '比平常貴一倍' : p >= 1.05 ? `比平常貴 ${Math.round((p - 1) * 10) || 1} 成` : p <= .52 ? '只要平常的一半' : p <= .95 ? `比平常便宜 ${Math.round((1 - p) * 10) || 1} 成` : '和平常差不多';
     return `\n${GOOD[g]}（白環）：${vs}。今天${sold > .05 ? `賣出 ${n(sold)}` : want > .05 ? '有人要買，買不到' : `沒有人要買${g === 'tool' ? '' : '，白環收起來了'}`}。`;
   }
-  const gift = (v, w) => { const g = E.GOODS.filter(g => w.villages[v].gift[g] > .5); return g.length ? `\n其中空投還剩${g.map(g => `${GOOD[g]} ${Math.round(w.villages[v].gift[g])} 份`).join('、')}` : ''; };
+  const gift = (v, w) => { const g = ['fish', 'ore', 'wood'].filter(g => w.villages[v].gift[g] > .5); return g.length ? `\n空投還剩${g.map(g => `${g === 'wood' ? '木柴' : GOOD[g]} ${Math.round(w.villages[v].gift[g])} 份`).join('、')}` : ''; };
+  const days = d => d < 10 ? Math.round(d * 2) / 2 : Math.round(d);
   function stock(v, w = world) {
-    const { stock: s, people, gold } = w.villages[v], use = E.use(w, w.villages[v]), some = x => units(x) || '0 份';
-    const line = (g, name, verb) => { const d = s[g] / use[g]; return `${name}${s[g] >= .05 && s[g] < 1 ? '' : ' '}${some(s[g])}，${use[g] < .05 ? '每天用不到，留著蓋屋' : d < 1 ? `不夠${verb}一天` : `夠${verb}約 ${d < 10 ? Math.round(d * 2) / 2 : Math.round(d)} 天`}`; };
-    return `${TOWN[v]}的倉庫\n${line('fish', '食物', '吃')}\n${line('wood', '木材', '燒')}\n${line('ore', '礦石', '用')}${crafts(v, w)}\n${people.length} 人，金幣 ${Math.round(gold)}${guards(v, w)}${dues(v, w)}${w.tiger?.at === v && w.tiger.ate >= .5 ? `\n老虎今天吃掉食物 ${Math.round(w.tiger.ate)} 份` : w.tiger?.at === v && w.tiger.force === 2 ? '\n老虎今天來過，被兩位武士擋住，沒吃到' : ''}${w.raid?.at === v ? w.raid.kept ? '\n老虎來過，沒得手。漁獵場踩壞一角，今天只收一半' : '\n漁獵場被老虎踩壞了，今天沒有收成' : ''}${gift(v, w)}${E.prepared(w, v) > 0 ? `\n信你的人另外存了柴${E.dread(w, v) ? '，怕災難真的來' : ''}` : ''}`;
+    const a = w.villages[v], { stock: s, people, gold } = a, use = E.use(w, a), icy = w.weather.some(q => q.kind === 'winter' && q.corner === v), day = E.plain(w, a, use).wood, over = s.wood - P.keepDays * day; use.can = people.length; if (!icy) use.wood = day;
+    const line = (g, name, verb) => { const d = s[g] / use[g]; return `\n${name}${s[g] >= .05 && s[g] < 1 ? '' : ' '}${units(s[g]) || '0 份'}${use[g] < .05 ? '' : g === 'wood' && s.wood < .05 ? '，燒完了' : d < 1 ? `，不夠${verb}一天` : `，夠${verb} ${days(d)} 天`}`; };
+    return `${TOWN[v]}的倉庫${line('fish', '食物', '吃')}${w.villages.sea.shop || s.can >= .5 ? line('can', '罐頭', '吃') : ''}${line('ore', '礦石', '用')}${E.toolage(w) ? `\n工具 ${Math.round(s.tool)} 件${a.today.notool ? '，不夠用' : ''}` : ''}${line('wood', '木柴', '燒')}${v === 'forest' && !icy && over >= .5 ? `，${units(over)}等著賣` : ''}${w.villages.forest.shop || E.sets(a) ? `\n家具 ${E.sets(a)} 套` : ''}\n${people.length} 人，金幣 ${Math.round(gold)}${trouble(v, w)}${gift(v, w)}`;
   }
-  const MAKING = { mine: '打工具', sea: '做罐頭', forest: '做家具' };
-  function crafts(v, w) {
-    const a = w.villages[v], s = a.stock, t = a.today; if (!E.toolage(w) && !a.shop) return '';
-    const room = E.sets(a), old = a.houses.filter(E.worn).length, end = a.houses.filter(E.broke).length, some = [`工具 ${t.notool ? '不夠用' : `${Math.round(s.tool)} 件`}`, s.can >= .5 ? `罐頭 ${Math.round(s.can)} 份` : '', room || end ? `家具 ${room} 套${old || end ? `（${[old && `${old} 套舊了`, end && `另有 ${end} 套壞了`].filter(Boolean).join('，')}）` : ''}` : ''].filter(Boolean).join('，');
-    return `\n${E.toolage(w) ? some : ''}${a.shop ? `${E.toolage(w) ? '\n' : ''}工坊：${t.made > .05 ? `今天${MAKING[v]}` : t.stop === 'tool' ? '缺工具，停工' : t.stop === 'raw' ? '缺料，停工' : '貨夠了，今天不開工'}` : ''}`;
+  function trouble(v, w) {
+    const a = w.villages[v], t = a.today, out = [], tiger = w.tiger?.at === v && w.tiger, raid = w.raid?.at === v && w.raid;
+    if (a.shop && t.made <= .05 && (t.stop === 'tool' || t.stop === 'raw')) out.push(`工坊缺${t.stop === 'tool' ? '工具' : '料'}，停工`);
+    if (tiger && tiger.ate >= .5) out.push(`老虎今天吃掉食物 ${Math.round(tiger.ate)} 份`); else if (tiger && tiger.force === 2) out.push('老虎今天來過，沒吃到');
+    if (raid) out.push(`漁獵場被老虎踩壞，今天${raid.kept ? '只收一半' : '沒有收成'}`);
+    return out.map(x => `\n${x}`).join('');
   }
   const STORY = { storm: '你那場風浪', winter: '你那場寒冬', frost: '你凍了黑森林', tiger: '黑森林的老虎', warm: '你給的晴暖', 'drop-fish': '你空投的魚', 'drop-wood': '你空投的木材', 'drop-ore': '你空投的礦石', boat: '村裡的船出海', cart: '村裡的貨車上路', came: '有人搬來住', house: '新屋落成' };
   const CHEER = { house: '新屋落成', raise: '房屋翻新', furn: '換了新家具', came: '有新人加入' }, LACK = { few: '人太少，圍不成大圈', wood: '柴不夠請鄰村', meal: '存糧不夠請鄰村' };
@@ -6176,7 +6188,7 @@ CI.params = {
       : next === 'feast' ? `柴架好了，今晚請鄰村來跳舞慶祝${CHEER[f.cheer ?? f.joy] ?? ''}` : next === 'ember' ? `今晚小聚會：${cosy(e.kind === 'chat' ? null : e.kind, e.why)}` : a.today.hungry ? '有人挨餓，沒有心情聚' : '今晚沒有火，隔幾天才聚一次';
     return `${TOWN[v]}的廣場\n${now}${!on && f && next !== 'feast' ? `\n上次跳舞是 ${ago(f.day)}，${about(f)}` : ''}${!on && e && next !== 'ember' && e.day > (f?.day ?? -1) ? `\n上次小聚會是 ${ago(e.day)}` : ''}`;
   }
-  const FACES = { kind: ['慈神', '搬來的人變多，做事變懶'], tyrant: ['暴君', '拚命做事、囤貨，少拿出來賣，不時有人逃走'], true: ['真神', '再餓也不輕易離開，你做什麼都被放大'], forgotten: ['被淡忘', '過自己的日子'] };
+  const FACES = { kind: ['慈神', '搬來的人變多，做事變懶'], tyrant: ['暴君', '拚命做事，不時有人逃走'], true: ['真神', '再餓也不輕易離開，你做什麼都被放大'], forgotten: ['被淡忘', '過自己的日子'] };
   function belief(w = world) {
     const f = w.faith, face = E.faceOf(f), n = x => Math.round(x), lean = f.dependence >= 15 ? `\n有些人等著你給，少做 ${Math.max(1, Math.round(P.lazy * f.dependence / 10))} 成的事` : '';
     const { legend, proof } = w.era, said = !legend ? '' : `\n${proof ? { held: '親眼看過你，和木刻一樣', broken: '親眼看過你，和木刻不一樣', bad: '親眼看過你，木刻對了一半', good: '親眼看過你，木刻對了一半', first: '沒有聽過你，是自己認識你的' }[proof.how] : legend === 'blank' ? '這一代沒有聽過你' : '這一代只看過木刻，還沒親眼看過你'}`;
