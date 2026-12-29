@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#5c4030">
-<meta name="build" content="cd4e957b4cae">
+<meta name="build" content="aeded15239da">
 <style>
 :root{color-scheme:dark;--safe:env(safe-area-inset-bottom)}
 *{box-sizing:border-box;min-width:0}
@@ -137,6 +137,7 @@ CI.params = {
   gatherWood: .2,
   gatherOre: .05,
   craft: 3,
+  craftBy: { forest: 4 },
   haul: 12,
   perCart: 4,
 
@@ -203,7 +204,7 @@ CI.params = {
   },
   nap: { hungry: .5, nights: 6 },
 
-  gift: { fish: 12, wood: 6, ore: 6 },
+  gift: { fish: 3, wood: 3, ore: 3 },
   pileCap: 40, pileRot: .05,
   glutEase: .9,
 
@@ -227,7 +228,7 @@ CI.params = {
     rent: 1,
     back: 1, lieu: 5,
     fine: 2, ore: 1.5,
-    spa: { people: 8, seats: 8, price: .5, rich: 3, day: .5, whim: .5 },
+    spa: { people: 8, seats: 8, price: .5, rich: 4, day: .5, whim: .5, full: 4 },
   },
 
   omenDays: { eclipse: 3, rainbow: 6, star: 3 },
@@ -835,20 +836,20 @@ CI.params = {
     }
     if (!m.spa && m.shop && m.people.length >= B.spa.people) { m.spa = true; emit('spa-opened', null, { village: 'mine' }); }
   }
-  function soak(w, V, cap, away) {
-    const S = P.biz.spa, m = w.villages.mine, got = { sea: 0, forest: 0, mine: 0 }; if (!m.spa || away(m)) return got;
-    const left = V.map(v => away(v) || !stocked(v) ? 0 : Math.max(0, Math.min(cap(v), Math.floor((v.gold - S.rich * v.people.length) / S.price + 1e-9))));
+  function soak(w, V, cap) {
+    const S = P.biz.spa, m = w.villages.mine, got = { sea: 0, forest: 0, mine: 0 }; if (!m.spa) return got;
+    const left = V.map(v => !stocked(v) ? 0 : Math.max(0, Math.min(cap(v), Math.floor((v.gold - S.rich * v.people.length) / S.price + 1e-9))));
     for (let i = w.day, free = S.seats; free && left.some(n => n > 0); i++) if (left[i % 3] > 0) { left[i % 3]--; got[VID[i % 3]]++; free--; }
     for (const v of V) { v.gold -= got[v.id] * S.price; m.gold += got[v.id] * S.price; }
     return got;
   }
   const stocked = v => !v.full || v.full.fish && v.full.wood;
-  function count(w, v, nd) { const d = plain(w, v, nd), ok = g => v.stock[g] >= P.keepDays * d[g] - 1e-6; v.full = { fish: ok('fish'), wood: ok('wood') }; }
+  function count(w, v, nd) { const d = plain(w, v, nd), ok = g => v.stock[g] >= P.biz.spa.full * d[g] - 1e-6; v.full = { fish: ok('fish'), wood: ok('wood') }; }
   const whim = (w, v, i, k) => dice(w.day * 977 + VID.indexOf(v.id) * 401 + i * 131 + k * 53, 1000) < P.biz.spa.whim * 1000;
   const strollers = (w, v) => { const n = v.people.length, free = n - v.today.dip.length - away(w, v); return fireTonight(w, v) ? 0 : Math.floor(v.people.filter((_, i) => whim(w, v, i, 2)).length * Math.max(0, free) / n + .5); };
   function skive(w, V) {
     const able = V.map(v => jobs(v).map((j, i) => j.job === 'craft' && whim(w, v, i, 1) ? i : -1).filter(i => i >= 0));
-    const got = soak(w, V, v => able[V.indexOf(v)].length, v => blocked(w, v.id) || w.raid?.at === v.id);
+    const got = soak(w, V, v => able[V.indexOf(v)].length);
     return Object.fromEntries(V.map((v, k) => { const a = able[k], from = a.length && dice(w.day, a.length); return [v.id, new Set(Array.from({ length: got[v.id] }, (_, j) => a[(from + j) % a.length]))]; }));
   }
 
@@ -864,13 +865,13 @@ CI.params = {
       const hauler = sum(carts.map(k => rest[k])), smith = v.id === 'mine' && w.tiger?.smith, spec = smith ? Math.max(0, sum(rest.filter((_, k) => !carts.includes(k))) - 1) : sum(rest.filter((_, k) => !carts.includes(k))), warm = find(w, 'warm', v.id) ? P.harvest : 1, reap = forage(w, v.id), iced = !!find(w, 'winter', v.id), lean = iced ? P.forage : 1, food = P.gatherFood * sum(mine) * warm * reap * lean;
       if (smith) w.tiger.smith = false;
       const found = mine.map(() => { const wood = random(w) < P.gatherWood * lean && reap === 1, ore = random(w) < P.gatherOre * lean && reap === 1; v.stock.wood += wood; v.stock.ore += ore; return wood ? ore ? 'both' : 'wood' : ore ? 'ore' : null; });
-      const crew = rest.filter((x, k) => x > 0 && !carts.includes(k)), hand = craft(w, v, spec, storm && v.id === 'sea' ? 0 : P.craft * Math.max(0, spec - 1) * (iced ? P.work : 1), saved[v.id].can); let able = 1, more = 0;
+      const crew = rest.filter((x, k) => x > 0 && !carts.includes(k)), rate = P.craftBy?.[v.id] ?? P.craft, hand = craft(w, v, spec, storm && v.id === 'sea' ? 0 : rate * Math.max(0, spec - 1) * (iced ? P.work : 1), saved[v.id].can); let able = 1, more = 0;
       if (v.id === 'sea' && !storm) {
         const boat = k => w.boats[Math.floor(k / P.boatCrew)], lost = crew.map((x, k) => boat(k)?.mast === 'broken' ? x : 0), deep = crew.map((x, k) => w.bold && !lost[k] && !kept(w, Math.floor(k / P.boatCrew)) ? x : 0);
         able = 1 - sum(lost) / Math.max(1e-9, sum(crew)); more = P.deepCatch * sum(deep);
       }
-      const toil = (spec * able + more / P.craft) * (spec ? Math.max(0, 1 - hand.busy / spec) : 0);
-      const out = P.craft * toil * (warm * (tyrant ? P.zeal : 1) * (1 - lazy)) * (storm && v.id === 'sea' ? P.brace * (storm.ready ?? 0) : 1) * (iced ? P.work : 1);
+      const toil = (spec * able + more / rate) * (spec ? Math.max(0, 1 - hand.busy / spec) : 0);
+      const out = rate * toil * (warm * (tyrant ? P.zeal : 1) * (1 - lazy)) * (storm && v.id === 'sea' ? P.brace * (storm.ready ?? 0) : 1) * (iced ? P.work : 1);
       const room = Math.max(0, P.storeCap + (own === 'fish' ? P.keepDays * n : 0) + saved[v.id][own] - v.stock[own]), made = Math.min(out, room);
       v.stock.fish += food; v.stock[own] += made;
       if (v.id === 'mine') forge(w, v, emit);
@@ -995,7 +996,7 @@ CI.params = {
     for (const v of V) if (cartSeats(jobs(v).filter((j, i) => i >= P.gatherers && j.stage !== 'guest' && j.job !== 'guard').length).length > had[v.id]) emit('cart-added', null, { village: v.id });
     moveBoats(w, emit);
     bonfire(w, V, emit);
-    w.villages.mine.today.bath = soak(w, V, v => strollers(w, v), v => blocked(w, v.id));
+    w.villages.mine.today.bath = soak(w, V, v => strollers(w, v));
     enlist(w, V, emit);
     farewells(w, V, emit);
   }
@@ -1138,7 +1139,7 @@ CI.params = {
   }
   const stepDay = world => stepTime(world, (world.day + 1) * DAY - world.time);
 
-  CI.engine = { cal, snowy, gusty, larder, plain, limit, stocked, yours, lit, fee, frosty, posted, armed, blocked, forage, foretell, OMENS, believes, dread, heeds, guess, passed, vowed, prepared, kept, chill, createWorld, target, canPlace, KINDS, DROPS, over, gloom, fireDay, use, adopt, faceOf, applyMiracle, stepTime, stepDay, turnEra, carve, touched, doom, elder, elders, eraDay, leaver, jobs, beds, sets, worn, broke, most, home, kit, toolage, VID, GOODS, OWN, WARES, MAKES, MAKER };
+  CI.engine = { cal, snowy, gusty, larder, plain, limit, stocked, count, yours, lit, fee, frosty, posted, armed, blocked, forage, foretell, OMENS, believes, dread, heeds, guess, passed, vowed, prepared, kept, chill, createWorld, target, canPlace, KINDS, DROPS, over, gloom, fireDay, use, adopt, faceOf, applyMiracle, stepTime, stepDay, turnEra, carve, touched, doom, elder, elders, eraDay, leaver, jobs, beds, sets, worn, broke, most, home, kit, toolage, VID, GOODS, OWN, WARES, MAKES, MAKER };
 })();
 </script>
 <script>
@@ -5109,7 +5110,7 @@ CI.params = {
       else { cue(a, 'rent'); yield* toss(a, 'toll'); if (smith) smith.nod = 0; yield* wait(1); }
       yield* path(a, homing(a), 11); a.busy = false; a.errand = null; yield* live(a);
     }
-    const SEATS = M.spa.seats, prey = () => D.tiger.beast ? D.tiger.beast.v ?? D.tiger.beast.raid : null, closed = () => !S.spa || prey() === 'mine';
+    const SEATS = M.spa.seats, closed = () => !S.spa;
     const batch = () => D.sky > KNOCK.sea && D.sky < DRY ? 'day' : D.sky >= DUSK && D.sky < SOAKED ? 'night' : null;
     function book(k) {
       const V = CI.engine.VID, w = D.world.villages, left = V.map(v => k === 'day' ? [...w[v].today.dip ?? []] : Array(w.mine.today.bath?.[v] ?? 0).fill(null)), slots = [];
@@ -5122,7 +5123,7 @@ CI.params = {
       if (closed()) return;
       const able = a => !(a.busy || a.way || a.leaving || a.away || a.errand || a.hitched || a.load === 'flower' || a.passing != null || D.wild.grabbing(a) || a.onpost || a.maimed || D.tiger.duty(a) || fast() && a.boat);
       D.tub.slots.forEach((t, i) => {
-        if (t.a || prey() === t.v || hosting(t.v)) return; const from = k === 'day' ? KNOCK[t.v] : DUSK; if (!back && (D.sky < from || D.sky > from + .07)) return;
+        if (t.a || hosting(t.v)) return; const from = k === 'day' ? KNOCK[t.v] : DUSK; if (!back && (D.sky < from || D.sky > from + .07)) return;
         const a = k === 'day' ? [dolls.get(t.id)].find(a => a?.village === t.v && a.job === 'craft' && !a.hidden && able(a)) : spare(t.v, able); if (!a) return;
         t.a = a; a.spot = i; a.eased = D.mind.lap; a.busy = true; const in_ = back || fast(); if (in_) { release(a); emerge(a); a.indoor = false; a.away = 'mine'; [a.x, a.y] = M.spa.seat(i); }
         const l = a.load; play(a, bathe(a, i, k, in_)); if (!in_) a.load = l;
@@ -5143,7 +5144,7 @@ CI.params = {
     function* hop(a, p, q, from, to) { a.jump = 0; for (let t = 0; t < .5; t += D.dt) { const u = t / .5; a.x = p[0] + (q[0] - p[0]) * u; a.y = p[1] + (q[1] - p[1]) * u; a.dip = from + (to - from) * u + Math.sin(u * Math.PI) * 3; yield; } [a.x, a.y] = q; a.dip = to; }
     function* bathe(a, i, k, inside) {
       const { spa } = M, own = a.village === 'mine', seat = spa.seat(i), edge = spa.edge(i), up = 2.4, day = k === 'day', quick = brisk() ? 1.8 : 1;
-      const late = () => day ? D.sky > DRY || D.sky < KNOCK.sea - .02 : D.sky > SOAKED || D.sky < DUSK - .02, over = () => late() || closed(), done = () => !S.spa || late() && !(prey() === 'mine' && D.sky < .9);
+      const late = () => day ? D.sky > DRY || D.sky < KNOCK.sea - .02 : D.sky > SOAKED || D.sky < DUSK - .02, over = () => late() || closed(), done = () => !S.spa || late();
       if (!inside) {
         yield* wait(i * .8 + rnd(0, .5)); emerge(a);
         if (day) yield* layDown(a); else if (a.boat) yield* ashore(a);
@@ -5585,7 +5586,7 @@ CI.params = {
         const here = S.dolls.filter(a => !a.leaving), broke = events.find(e => e.type === 'mast-broken');
         const last = broke && S.boats[broke.boat], him = last && here.find(a => a.ship === last && !a.mate);
         if (him && D.phase !== 'first') {
-          D.phase = 'first'; D.cue = {}; D.last = last;
+          D.phase = 'first'; D.cue.up = D.cue.landed = false; D.last = last;
           for (const a of here) {
             react(a, a.way ? known(a) : a === him ? lastHome(a) : a.boat === last || a.ship === last ? withHim(a) : a.boat ? homeFirst(a)
               : a.job === 'cart' ? stop(a) : a.village === 'sea' ? waitForLast(a) : a.n === 0 ? rush(a) : stop(a), a.job === 'cart' ? null : a.village === 'sea' ? M.exit('sea') : a.n === 0 ? HOME[a.village].gate : null);
@@ -6087,7 +6088,7 @@ CI.params = {
   let news = 0;
   let hinted = 0;
   const say = text => { const t = text ?? (news > 0 ? null : HINT[learned] ?? ''); if (t === null) return; if ($('hint').textContent !== t) hinted = 0; $('hint').textContent = t; $('hint').hidden = !t; };
-  const EDITION = 'v1.6.3';
+  const EDITION = 'v1.6.4';
   $('edition').textContent = EDITION;
   function corner(dt) {
     const far = V.z < V.MIN * 1.35; hinted = far && !news ? hinted + dt : 0;
