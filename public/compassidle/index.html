@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#5c4030">
-<meta name="build" content="aeded15239da">
+<meta name="build" content="9c5eebbf53cc">
 <style>
 :root{color-scheme:dark;--safe:env(safe-area-inset-bottom)}
 *{box-sizing:border-box;min-width:0}
@@ -130,15 +130,17 @@ CI.params = {
   openingDays: 30,
 
   year0: { gold: 10, price: { tool: 2.5, can: 1.5 } },
-  startPeople: 3, startHouses: 2, startGold: 60, startStock: { fish: 9, wood: 6, ore: 4 },
+  topUp: 10,
+  startPeople: 3, startHouses: 2, startGold: 70,
+  startStock: { fish: 9, wood: 6, ore: 4 },
 
   gatherers: 3,
   gatherFood: 2,
   gatherWood: .2,
   gatherOre: .05,
-  craft: 3,
-  craftBy: { forest: 4 },
-  haul: 12,
+  craft: 4,
+  craftBy: {},
+  haul: 20,
   perCart: 4,
 
   guestDays: 3,
@@ -467,7 +469,7 @@ CI.params = {
       today: calmDay(),
     };
     return {
-      day: 0, time: 0, spring: 0, seed, rng: seed | 0, nextMiracle: 1, nextPerson: id, villages, weather: [], deeds: [], era: firstEra(0), carvings: [], omen: { trust: 2, on: null }, raid: firstRaid(0),
+      day: 0, time: 0, spring: 0, topped: 1, seed, rng: seed | 0, nextMiracle: 1, nextPerson: id, villages, weather: [], deeds: [], era: firstEra(0), carvings: [], omen: { trust: 2, on: null }, raid: firstRaid(0),
       price: { fish: 1, wood: 1, ore: 1, ...P.shop.price }, offer: none(), sold: none(), keen: false, bold: true,
       blame: {}, glut: {},
       faith: { love: 0, fear: 0, dependence: 0, face: 'forgotten', bloom: 0, statue: 0, work: 0, recent: 0, debt: 0, fled: 0, cause: null },
@@ -1063,6 +1065,7 @@ CI.params = {
       if (!fresh) for (const [g, p] of Object.entries(P.year0.price)) w.price[g] *= S.price[g] / p;
     }
     if (w.spring === undefined) w.spring = w.day;
+    if (!w.topped) { for (const v of Object.values(w.villages)) v.gold += P.topUp; w.topped = 1; }
     w.omen ??= { trust: w.era.n ? 1 : 2, on: null };
     w.raid ??= firstRaid(w.day);
     if (w.omen.on) w.omen.on.kind ??= 'eclipse';
@@ -6088,7 +6091,7 @@ CI.params = {
   let news = 0;
   let hinted = 0;
   const say = text => { const t = text ?? (news > 0 ? null : HINT[learned] ?? ''); if (t === null) return; if ($('hint').textContent !== t) hinted = 0; $('hint').textContent = t; $('hint').hidden = !t; };
-  const EDITION = 'v1.6.4';
+  const EDITION = 'v1.6.5';
   $('edition').textContent = EDITION;
   function corner(dt) {
     const far = V.z < V.MIN * 1.35; hinted = far && !news ? hinted + dt : 0;
