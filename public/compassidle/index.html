@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#5c4030">
-<meta name="build" content="9c5eebbf53cc">
+<meta name="build" content="2ed63d273b28">
 <style>
 :root{color-scheme:dark;--safe:env(safe-area-inset-bottom)}
 *{box-sizing:border-box;min-width:0}
@@ -151,6 +151,8 @@ CI.params = {
   upkeep: [0, 0, .5, 1],
   boatWood: .15, boatOre: .15,
   keepDays: 3,
+  sellAll: 6,
+  hoard: { max: 6, fade: .5 },
   spoil: .1,
   storeCap: 43,
 
@@ -466,6 +468,7 @@ CI.params = {
       houses: Array.from({ length: P.startHouses }, () => ({ level: 0, set: false })),
       goodDays: 0, badDays: 0, badCause: null, lastArrivalDay: 0, unpaid: 0, ...calmLife(),
       gift: { fish: 0, wood: 0, ore: 0 },
+      learn: { wood: 0, food: 0 }, miss: { wood: 0, food: 0 },
       today: calmDay(),
     };
     return {
@@ -513,6 +516,17 @@ CI.params = {
   }
   const plain = (w, v, nd = use(w, v)) => ({ ...nd, wood: nd.wood - v.people.length * P.heat * (chill(w, v.id) - 1) });
   function limit(w, v, nd, sub) { const d = plain(w, v, nd); return Object.fromEntries(GOODS.map(g => [g, nd[g] + P.keepDays * d[g] + (g === 'fish' ? sub : 0)])); }
+  function stash(w, v, day = w.day + 1) {
+    const c = cal(w, day), n = v.people.length, L = v.learn, none = { wood: 0, fish: 0, ore: 0, can: 0 }; if (!c || !L) return none;
+    const T = Y().term, frac = c.term === Y().terms - 1 ? (T - c.nth) / T : (c.term + 1) / Y().terms, food = L.food * frac * n, shop = w.villages.sea.shop;
+    return { wood: L.wood * frac * n * P.heat * P.winterHeat, fish: shop ? 0 : food, ore: 0, can: shop ? food : 0 };
+  }
+  function learnt(w, V, day) {
+    for (const v of V) { v.learn ??= { wood: 0, food: 0 }; v.miss ??= { wood: 0, food: 0 }; }
+    const c = cal(w, day); if (!c || c.term || c.nth) return;
+    for (const v of V) { for (const g of ['wood', 'food']) v.learn[g] = Math.min(P.hoard.max, v.learn[g] + v.miss[g]); v.miss = { wood: 0, food: 0 }; }
+  }
+  const HIDE = { forest: 'wood', sea: 'can' };
 
   const firstEra = day => ({ n: 0, began: day, count: null, ready: false, deeds: [], legend: null, proof: null });
   const elder = (w, p) => p.gen === w.era.n, eraDay = w => w.day - w.era.began, aged = w => eraDay(w) >= P.oldDays;
@@ -539,6 +553,7 @@ CI.params = {
     inherit(w, w.villages[v], p, emit, { last: true });
     const c = carve(w), f = w.faith, [love, fear] = P.legend[c.type];
     w.carvings = [...w.carvings ?? [], c].slice(-P.shelf); w.era = { ...firstEra(w.day), n: w.era.n + 1, legend: c.type };
+    if (c.kind !== 'winter') for (const u of VID) for (const g of ['wood', 'food']) w.villages[u].learn[g] *= P.hoard.fade;
     if (w.omen) w.omen.trust = 1;
     Object.assign(f, { love, fear, recent: 0, fled: 0, cause: c.cause }); f.face = 'forgotten'; f.face = faceOf(f);
     emit('era-turned', null, { village: v }); emit('legend-carved', c.cause, { village: c.village ?? v, legend: c.type });
@@ -805,8 +820,8 @@ CI.params = {
   const worn = h => !!h.set && h.left <= S.setOld, broke = h => !h.set && h.left === 0;
   const bare = v => v.houses.map((h, i) => h.level >= S.level && (!h.set || worn(h)) ? i : -1).filter(i => i >= 0);
   const kit = (w, v) => !v.shop || !toolage(w) || v.id === 'mine' ? 0 : S[MAKES[v.id]].tool * S[MAKES[v.id]].day;
-  function fair(w, saved) {
-    const n = v => w.villages[v].people.length, top = P.keepDays * n('sea');
+  function fair(w, saved, res) {
+    const n = v => w.villages[v].people.length, top = P.keepDays * n('sea') + (res ? res.sea.can : 0);
     return saved.sea.can ? Math.min(top, sum(VID.map(v => w.villages[v].stock.can)) * n('sea') / sum(VID.map(n))) : top;
   }
   function craft(w, v, spec, more, tins) {
@@ -857,7 +872,8 @@ CI.params = {
 
   function settle(w, emit) {
     const day = ++w.day, V = VID.map(v => w.villages[v]), storm = find(w, 'storm', 'sea'), f = w.faith, tyrant = f.face === 'tyrant';
-    const saved = Object.fromEntries(V.map(v => [v.id, larder(w, v, day)])), keeps = {}, lazy = P.lazy * f.dependence / 100;
+    learnt(w, V, day);
+    const saved = Object.fromEntries(V.map(v => [v.id, larder(w, v, day)])), res = Object.fromEntries(V.map(v => [v.id, stash(w, v, day)])), keeps = {}, lazy = P.lazy * f.dependence / 100;
     const offer = {}, want = {}, need = {}, had = {}, load = {};
     nibble(w, V, emit); prowl(w, V, emit); dare(w); const dips = skive(w, V);
     for (const v of V) {
@@ -867,14 +883,16 @@ CI.params = {
       const hauler = sum(carts.map(k => rest[k])), smith = v.id === 'mine' && w.tiger?.smith, spec = smith ? Math.max(0, sum(rest.filter((_, k) => !carts.includes(k))) - 1) : sum(rest.filter((_, k) => !carts.includes(k))), warm = find(w, 'warm', v.id) ? P.harvest : 1, reap = forage(w, v.id), iced = !!find(w, 'winter', v.id), lean = iced ? P.forage : 1, food = P.gatherFood * sum(mine) * warm * reap * lean;
       if (smith) w.tiger.smith = false;
       const found = mine.map(() => { const wood = random(w) < P.gatherWood * lean && reap === 1, ore = random(w) < P.gatherOre * lean && reap === 1; v.stock.wood += wood; v.stock.ore += ore; return wood ? ore ? 'both' : 'wood' : ore ? 'ore' : null; });
+      const hk = HIDE[v.id], hx = hk ? res[v.id][hk] : 0; if (hx) v.stock[hk] -= hx;
       const crew = rest.filter((x, k) => x > 0 && !carts.includes(k)), rate = P.craftBy?.[v.id] ?? P.craft, hand = craft(w, v, spec, storm && v.id === 'sea' ? 0 : rate * Math.max(0, spec - 1) * (iced ? P.work : 1), saved[v.id].can); let able = 1, more = 0;
+      if (hx) v.stock[hk] += hx;
       if (v.id === 'sea' && !storm) {
         const boat = k => w.boats[Math.floor(k / P.boatCrew)], lost = crew.map((x, k) => boat(k)?.mast === 'broken' ? x : 0), deep = crew.map((x, k) => w.bold && !lost[k] && !kept(w, Math.floor(k / P.boatCrew)) ? x : 0);
         able = 1 - sum(lost) / Math.max(1e-9, sum(crew)); more = P.deepCatch * sum(deep);
       }
       const toil = (spec * able + more / rate) * (spec ? Math.max(0, 1 - hand.busy / spec) : 0);
       const out = rate * toil * (warm * (tyrant ? P.zeal : 1) * (1 - lazy)) * (storm && v.id === 'sea' ? P.brace * (storm.ready ?? 0) : 1) * (iced ? P.work : 1);
-      const room = Math.max(0, P.storeCap + (own === 'fish' ? P.keepDays * n : 0) + saved[v.id][own] - v.stock[own]), made = Math.min(out, room);
+      const room = Math.max(0, P.storeCap + (own === 'fish' ? P.keepDays * n : 0) + saved[v.id][own] + res[v.id][own] - v.stock[own]), made = Math.min(out, room);
       v.stock.fish += food; v.stock[own] += made;
       if (v.id === 'mine') forge(w, v, emit);
       const upkeep = hold(v);
@@ -893,7 +911,8 @@ CI.params = {
 
       const keep = keeps[v.id] = limit(w, v, nd, saved[v.id].sub);
       load[v.id] = P.haul * hauler;
-      offer[v.id] = Math.min(load[v.id], Math.max(0, v.stock[own] - keep[own])) * Math.min(1, (w.price[own] - P.priceMin) / (P.fullOffer - P.priceMin));
+      const avail = Math.max(0, v.stock[own] - keep[own] - res[v.id][own]), band = Math.min(avail, (P.sellAll - P.keepDays) * plain(w, v, nd)[own]);
+      offer[v.id] = Math.min(load[v.id], avail - band + band * Math.min(1, (w.price[own] - P.priceMin) / (P.fullOffer - P.priceMin)));
       const d = want[v.id] = {};
       let purse = v.gold;
       const buy = (g, n) => { const q = Math.min(Math.max(0, n), purse / w.price[g]); d[g] += q; purse -= q * w.price[g]; };
@@ -902,16 +921,20 @@ CI.params = {
       const makes = MAKES[v.id], spare = kit(w, v); if (makes !== 'tool') buy('tool', nd.tool + spare - v.stock.tool);
       v.today.rent = set(v, purse); purse -= v.today.rent;
       for (const g of GOODS) if (g !== own) {
-        if (g === 'fish' && saved[v.id].can && w.villages.sea.shop) buy('can', Math.min(saved[v.id].can - v.stock.can, Math.max(0, w.villages.sea.stock.can - fair(w, saved)) * n / sum(VID.map(u => u === 'sea' ? 0 : w.villages[u].people.length))));
+        if (g === 'fish' && saved[v.id].can && w.villages.sea.shop) buy('can', Math.min(saved[v.id].can - v.stock.can, Math.max(0, w.villages.sea.stock.can - fair(w, saved, res)) * n / sum(VID.map(u => u === 'sea' ? 0 : w.villages[u].people.length))));
         const wish = Math.max(0, keep[g] - v.stock[g] - (g === 'fish' ? d.can : 0));
         buy(g, wish - d[g]);
         v.today.poor[g] = d[g] < wish && v.stock[g] + d[g] < nd[g] - 1e-6;
       }
+      const r = res[v.id];
+      if (own !== 'wood' && r.wood > 0) buy('wood', keep.wood + r.wood - v.stock.wood - d.wood);
+      if (own !== 'fish' && r.fish > 0) buy('fish', keep.fish + r.fish - v.stock.fish - d.fish);
+      if (v.id !== 'sea' && r.can > 0) buy('can', r.can - Math.max(0, v.stock.can + d.can - P.keepDays * n));
       if (makes !== 'tool' && toolage(w)) buy('tool', P.keepDays * nd.tool + spare + (makes === 'furn' && spare ? S.furn.tool * bare(v).length : 0) - v.stock.tool - d.tool);
       if (makes !== 'furn' && w.villages.forest.shop && bare(v).length) buy('furn', 1 - v.stock.furn);
       const build = ['wood', 'ore'].filter(g => g !== own && v.project?.[g] > 1e-9);
       build.forEach((g, j) => {
-        const q = Math.min(Math.max(0, v.project[g] - Math.max(0, v.stock[g] - keep[g])), purse / (build.length - j) / w.price[g], P.buildBuy);
+        const q = Math.min(Math.max(0, v.project[g] - Math.max(0, v.stock[g] - keep[g] - r[g])), purse / (build.length - j) / w.price[g], P.buildBuy);
         d[g] += q; purse -= q * w.price[g];
       });
       if (makes !== 'can' && w.villages.sea.shop) buy('can', P.keepDays * n - v.stock.can - d.can);
@@ -919,7 +942,7 @@ CI.params = {
     }
 
     for (const g of WARES) {
-      const seller = MAKER[g], M = w.villages[seller], p = w.price[g], z = S.price[g], hold = g === 'tool' ? 3 * need.mine.tool : g === 'can' ? fair(w, saved) : bare(M).length;
+      const seller = MAKER[g], M = w.villages[seller], p = w.price[g], z = S.price[g], hold = g === 'tool' ? 3 * need.mine.tool : g === 'can' ? fair(w, saved, res) : bare(M).length;
       const off = Math.min(load[seller], Math.max(0, M.stock[g] - hold)) * Math.min(1, Math.max(0, (p / z - P.priceMin) / (P.fullOffer - P.priceMin))), total = sum(VID.map(v => want[v][g])), q = Math.min(total, off);
       if (total > 0) for (const v of V) { const x = want[v.id][g] * q / total; v.stock[g] += x; v.gold -= x * p; v.today.bought[g] = x; v.today.short[g] = want[v.id][g] - x; }
       M.stock[g] -= q; M.gold += q * p; M.today.ware = q; w.offer[g] = off; w.sold[g] = q; offer[seller] = Math.min(offer[seller], Math.max(0, load[seller] - q));
@@ -949,6 +972,8 @@ CI.params = {
         const open = g === 'fish' && storm && gusty(w, day) ? Math.min(v.stock.can, nd.fish) : 0; if (open) { v.stock.can -= open; v.today.cans = open; nd.fish -= open; }
         const x = Math.min(v.stock[g], nd[g]), tin = g === 'fish' ? Math.min(v.stock.can, nd.fish - x) : 0;
         if (tin) { v.stock.can -= tin; v.today.cans = open + tin; }
+        if (winter && g === 'fish') v.miss.food += (nd.fish - x - tin) / n;
+        if (winter && g === 'wood') v.miss.wood += (nd.wood - x) / nd.wood;
         if (x + tin < nd[g] - 1e-6) { if (g === 'fish') hungry = true; else unpaid = true; }
         if (g === 'wood') { v.today.heat = nd.wood ? x / nd.wood : 1; cold = !!winter && x < nd.wood - 1e-6 && v.stock.wood < n * P.heat * chill(w, v.id) * P.freeze; }
         v.stock[g] -= x;
@@ -960,7 +985,7 @@ CI.params = {
 
       const j = v.project;
       if (j) {
-        for (const g of ['wood', 'ore']) { const x = Math.min(j[g], Math.max(0, v.stock[g] - Math.max(nd[g] * 2, keeps[v.id][g] - nd[g]))); j[g] -= x; v.stock[g] -= x; }
+        for (const g of ['wood', 'ore']) { const x = Math.min(j[g], Math.max(0, v.stock[g] - Math.max(nd[g] * 2, keeps[v.id][g] - nd[g] + res[v.id][g]))); j[g] -= x; v.stock[g] -= x; }
         if (j.wood + j.ore < 1e-6) {
           if (j.kind === 'new') v.houses.push({ level: 0, set: false }); else if (j.kind === 'shop') v.shop = true; else v.houses[j.house].level++;
           v.project = null;
@@ -969,8 +994,8 @@ CI.params = {
         }
       }
       tidy(w, v, nd.tool, emit);
-      v.stock.fish -= Math.max(0, v.stock.fish - P.keepDays * n - aside.sub) * P.spoil;
-      for (const g of ['wood', 'ore']) v.stock[g] -= Math.max(0, v.stock[g] - P.pileCap - aside[g]) * P.pileRot;
+      v.stock.fish -= Math.max(0, v.stock.fish - P.keepDays * n - aside.sub - res[v.id].fish) * P.spoil;
+      for (const g of ['wood', 'ore']) v.stock[g] -= Math.max(0, v.stock[g] - P.pileCap - aside[g] - res[v.id][g]) * P.pileRot;
       for (const g of GOODS) v.gift[g] = Math.min(v.gift[g], Math.max(0, v.stock[g] - P.keepDays * nd[g]));
       for (const p of v.people) if (p.daysHere < 99) p.daysHere++;
       v.goodDays = v.stock.fish + v.stock.can >= P.okFood * n - 1e-9 ? v.goodDays + 1 : 0;
@@ -1057,6 +1082,7 @@ CI.params = {
       if (v.fresh !== undefined) { v.joy = v.fresh ? 'house' : null; delete v.fresh; }
       if (v.joy) glad(w, v, v.joy); delete v.joy; if (v.pyre) { v.stock.wood += v.pyre; v.pyre = 0; } v.fete ??= null; v.ember ??= null;
       if (v.feast?.dance !== undefined) { v.feast.joy = v.feast.dance ? 'house' : null; delete v.feast.dance; }
+      v.learn ??= { wood: 0, food: 0 }; v.miss ??= { wood: 0, food: 0 };
     }
     if (!w.era) { w.era = { ...firstEra(w.day), deeds: null }; for (const v of Object.values(w.villages)) for (const p of v.people) p.gen = 0; }
     w.carvings = (w.carvings ?? []).slice(-P.shelf); w.era.deeds ??= w.era.n ? [] : recollect(w); w.era.legend ??= null; w.era.proof ??= null;
@@ -1142,7 +1168,7 @@ CI.params = {
   }
   const stepDay = world => stepTime(world, (world.day + 1) * DAY - world.time);
 
-  CI.engine = { cal, snowy, gusty, larder, plain, limit, stocked, count, yours, lit, fee, frosty, posted, armed, blocked, forage, foretell, OMENS, believes, dread, heeds, guess, passed, vowed, prepared, kept, chill, createWorld, target, canPlace, KINDS, DROPS, over, gloom, fireDay, use, adopt, faceOf, applyMiracle, stepTime, stepDay, turnEra, carve, touched, doom, elder, elders, eraDay, leaver, jobs, beds, sets, worn, broke, most, home, kit, toolage, VID, GOODS, OWN, WARES, MAKES, MAKER };
+  CI.engine = { cal, snowy, gusty, larder, stash, plain, limit, stocked, count, yours, lit, fee, frosty, posted, armed, blocked, forage, foretell, OMENS, believes, dread, heeds, guess, passed, vowed, prepared, kept, chill, createWorld, target, canPlace, KINDS, DROPS, over, gloom, fireDay, use, adopt, faceOf, applyMiracle, stepTime, stepDay, turnEra, carve, touched, doom, elder, elders, eraDay, leaver, jobs, beds, sets, worn, broke, most, home, kit, toolage, VID, GOODS, OWN, WARES, MAKES, MAKER };
 })();
 </script>
 <script>
@@ -6091,7 +6117,7 @@ CI.params = {
   let news = 0;
   let hinted = 0;
   const say = text => { const t = text ?? (news > 0 ? null : HINT[learned] ?? ''); if (t === null) return; if ($('hint').textContent !== t) hinted = 0; $('hint').textContent = t; $('hint').hidden = !t; };
-  const EDITION = 'v1.6.5';
+  const EDITION = 'v1.6.6';
   $('edition').textContent = EDITION;
   function corner(dt) {
     const far = V.z < V.MIN * 1.35; hinted = far && !news ? hinted + dt : 0;
@@ -6174,7 +6200,12 @@ CI.params = {
   function stock(v, w = world) {
     const a = w.villages[v], { stock: s, people, gold } = a, use = E.use(w, a), icy = w.weather.some(q => q.kind === 'winter' && q.corner === v), day = E.plain(w, a, use).wood, over = s.wood - P.keepDays * day; use.can = people.length; if (!icy) use.wood = day;
     const line = (g, name, verb) => { const d = s[g] / use[g]; return `\n${name}${s[g] >= .05 && s[g] < 1 ? '' : ' '}${units(s[g]) || '0 份'}${use[g] < .05 ? '' : g === 'wood' && s.wood < .05 ? '，燒完了' : d < 1 ? `，不夠${verb}一天` : `，夠${verb} ${days(d)} 天`}`; };
-    return `${TOWN[v]}的倉庫${line('fish', '食物', '吃')}${w.villages.sea.shop || s.can >= .5 ? line('can', '罐頭', '吃') : ''}${line('ore', '礦石', '用')}${E.toolage(w) ? `\n工具 ${Math.round(s.tool)} 件${a.today.notool ? '，不夠用' : ''}` : ''}${line('wood', '木柴', '燒')}${v === 'forest' && !icy && over >= .5 ? `，${units(over)}等著賣` : ''}${w.villages.forest.shop || E.sets(a) ? `\n家具 ${E.sets(a)} 套` : ''}\n${people.length} 人，金幣 ${Math.round(gold)}${trouble(v, w)}${gift(v, w)}`;
+    return `${TOWN[v]}的倉庫${line('fish', '食物', '吃')}${w.villages.sea.shop || s.can >= .5 ? line('can', '罐頭', '吃') : ''}${line('ore', '礦石', '用')}${E.toolage(w) ? `\n工具 ${Math.round(s.tool)} 件${a.today.notool ? '，不夠用' : ''}` : ''}${line('wood', '木柴', '燒')}${v === 'forest' && !icy && over >= .5 ? `，${units(over)}等著賣` : ''}${winterNote(w, a, use)}${w.villages.forest.shop || E.sets(a) ? `\n家具 ${E.sets(a)} 套` : ''}\n${people.length} 人，金幣 ${Math.round(gold)}${trouble(v, w)}${gift(v, w)}`;
+  }
+  function winterNote(w, a, use) {
+    const L = a.learn; if (!L || L.wood < .05 && L.food < .05) return '';
+    const n = a.people.length, nd = E.use(w, a), keep = E.limit(w, a, nd, 0), wood = Math.max(0, a.stock.wood - keep.wood) / (n * P.heat * P.winterHeat), food = (w.villages.sea.shop ? Math.max(0, a.stock.can - P.keepDays * n) : Math.max(0, a.stock.fish - keep.fish)) / n;
+    return `\n過冬要存柴 ${days(L.wood)} 天、糧 ${days(L.food)} 天，已存柴 ${days(wood)} 天、糧 ${days(food)} 天`;
   }
   function trouble(v, w) {
     const a = w.villages[v], t = a.today, out = [], tiger = w.tiger?.at === v && w.tiger, raid = w.raid?.at === v && w.raid;
